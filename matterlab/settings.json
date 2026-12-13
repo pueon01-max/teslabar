@@ -1,0 +1,23 @@
+{
+  "material": "prism (프리즘 글라스)",
+  "thickness": 0.15,
+  "depth": 0,
+  "ior": 1.62,
+  "roughness": 0,
+  "envMapIntensity": 2.2,
+  "transmission": 1,
+  "rim": 0.45,
+  "logo": 1,
+  "keep": 0.72,
+  "clearcoat": 1,
+  "emboss": 0.2,
+  "micro": 0,
+  "sparkle": 0.55,
+  "film": 1,
+  "iridescence": 0.55,
+  "dispersion": 11,
+  "web_override": {
+    "transmission": 0.42,
+    "note": "웹에서는 검은 배경이 비쳐 어두워지지 않게 투명도만 낮춤"
+  }
+}

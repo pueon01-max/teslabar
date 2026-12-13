@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tesla Bar LED Board</title>
+<meta name="claude:search" content="화면 전체가 LED 도트 전광판처럼 만들어진 가상의 테슬라 바 브랜드 웹사이트입니다. 크롬 재질 3D 제품을 무대 위에서 돌려 보고, 전광판 슬롯으로 맛을 뽑고, 네일과 기기를 맞춰 보고, 사진을 흩뿌린 보드와 상세페이지를 넘겨 봅니다. Y2K 걸코어 감성의 도트 타이포 인터랙티브 쇼룸이며 면접용 가상 제안입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a night-street LED billboard that talks like a group chat — loud, cute, a little smug.
+   IDEA: the whole site is one LED board. Every headline is lit dot by dot; pages flip like billboard slides (01 / 05).
+   PICTURE: a chrome Tesla Bar on a turntable, reflecting pink LED panels, framed by dot type.
+   COLOUR and TYPE: black panel with unlit dots, one LED colour that the switch changes (pink / ice / gold / blackout), chrome silver. Dot type drawn in canvas; DotGothic16 for small LED text, Noto Sans KR for reading.
+   LAYOUT: full-screen slides snapped vertically; each slide = dot headline + one machine. */
+:root{color-scheme:dark;--led:#ff4fa8;--led2:#ffd6ec;--bg:#050307;--unlit:#1d0f19;--mute:#b9a9b5;--line:#3a2034}
+:root[data-mode=ice]{--led:#62f2ff;--led2:#d8fbff;--unlit:#0b171b;--line:#1d3a40}
+:root[data-mode=gold]{--led:#ffd23f;--led2:#fff2c2;--unlit:#1b160a;--line:#3d3216}
+:root[data-mode=off]{--led:#b8a8ff;--led2:#e9e4ff;--unlit:#0d0b14;--line:#25213a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-snap-type:y proximity;scroll-behavior:smooth}
+body{margin:0;background:var(--bg) radial-gradient(circle,var(--unlit) 1.6px,transparent 2px) 0 0/9px 9px;background-attachment:fixed;color:#fff;font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.slide{position:relative;min-height:100svh;padding:88px max(4vw,16px) 72px;scroll-snap-align:start;display:flex;flex-direction:column}
+.small{font-family:DotGothic16,monospace;color:var(--led);text-shadow:0 0 10px var(--led);letter-spacing:.04em}
+.lede{color:var(--mute);max-width:520px;margin:0}
+canvas.dot{display:block;width:100%}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--led);outline-offset:3px}
+.chip{min-height:44px;padding:0 18px;border:2px solid var(--led);border-radius:999px;font-family:DotGothic16,monospace;color:var(--led);background:#0008;box-shadow:0 0 14px color-mix(in srgb,var(--led) 40%,transparent)}
+.chip{position:relative;overflow:hidden;isolation:isolate;transition:transform .3s cubic-bezier(.2,.9,.3,1.3),color .25s,box-shadow .25s,opacity .25s,scale .15s}
+.chip::before{content:"";position:absolute;inset:-2px;z-index:-1;background:radial-gradient(circle,#0003 1px,transparent 1.5px) 0 0/4px 4px,var(--led);transform:translateY(105%);transition:transform .35s cubic-bezier(.7,0,.2,1)}
+.chip:hover:not(:disabled),.chip[aria-pressed=true]{color:#000}
+.chip:hover:not(:disabled)::before,.chip[aria-pressed=true]::before{transform:none}
+.chip:hover:not(:disabled){box-shadow:0 0 26px color-mix(in srgb,var(--led) 70%,transparent)}
+.chip:active:not(:disabled){scale:.94}
+.chip:disabled{opacity:.35;cursor:not-allowed}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.typing::after{content:"▌";color:var(--led);margin-left:2px;animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+@keyframes fade{from{opacity:0}}
+@keyframes spin{to{rotate:360deg}}
+html.booting{overflow:hidden}
+/* background dots light up under the pointer */
+.glowdots{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle,var(--led) 1.7px,transparent 2.3px) 0 0/9px 9px;-webkit-mask:radial-gradient(220px circle at var(--mx,-999px) var(--my,-999px),#000,transparent 75%);mask:radial-gradient(220px circle at var(--mx,-999px) var(--my,-999px),#000,transparent 75%);opacity:.45}
+.vig{position:fixed;inset:0;z-index:29;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#0009 100%)}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
+/* boot */
+#boot{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:var(--bg) radial-gradient(circle,var(--unlit) 1.6px,transparent 2px) 0 0/9px 9px}
+#boot::before{content:"";position:absolute;inset:0;background:var(--led2);opacity:0;pointer-events:none}
+#boot .bw{position:relative;width:min(640px,calc(100vw - 32px));display:grid;gap:14px;transition:opacity .3s,transform .3s}
+#boot .bsm{font-size:12px;opacity:.7}
+#boot .bbar{height:16px;border:2px solid var(--led);border-radius:4px;padding:2px;box-shadow:0 0 16px color-mix(in srgb,var(--led) 40%,transparent)}
+#boot .bbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--led) 0 8px,transparent 8px 11px);box-shadow:0 0 10px var(--led)}
+#boot .brow{display:flex;justify-content:space-between;font-size:14px}
+#boot.out .bw{opacity:0;transform:scale(1.05)}
+#boot.out{animation:crt .7s .2s cubic-bezier(.7,0,.3,1) forwards}
+#boot.out::before{animation:crtl .7s .2s forwards}
+@keyframes crt{0%{clip-path:inset(0 0 0 0)}45%{clip-path:inset(49.6% 0 49.6% 0)}100%{clip-path:inset(50% 50% 50% 50%)}}
+@keyframes crtl{0%{opacity:0}40%{opacity:.9}100%{opacity:1}}
+/* cursor */
+.cur{display:none}
+html.fine .cur{display:block}
+html.fine,html.fine *{cursor:none!important}
+.cur i,.cur b{position:fixed;left:0;top:0;z-index:70;pointer-events:none;border-radius:50%;transition:opacity .2s}
+.cur i{width:6px;height:6px;margin:-3px 0 0 -3px;background:var(--led);box-shadow:0 0 10px var(--led)}
+.cur b{width:38px;height:38px;margin:-19px 0 0 -19px;border:2px solid var(--led);display:grid;place-items:center;box-shadow:0 0 14px color-mix(in srgb,var(--led) 50%,transparent);transition:width .3s cubic-bezier(.2,.9,.3,1.3),height .3s cubic-bezier(.2,.9,.3,1.3),margin .3s cubic-bezier(.2,.9,.3,1.3),background .25s,scale .15s,opacity .2s}
+.cur b span{font:12px DotGothic16,monospace;color:#000;opacity:0;transition:opacity .2s;letter-spacing:.08em;white-space:nowrap}
+.cur.link b{width:58px;height:58px;margin:-29px 0 0 -29px;background:color-mix(in srgb,var(--led) 16%,transparent)}
+.cur.lab b{width:76px;height:76px;margin:-38px 0 0 -38px;background:var(--led)}
+.cur.lab b span{opacity:1}
+.cur.lab i{opacity:0}
+.cur.down b{scale:.82}
+.cur.hide i,.cur.hide b{opacity:0}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('booting')</script>
+<div class="glowdots" aria-hidden="true"></div>
+<div id="boot" aria-hidden="true"><div class="bw"><div class="small bsm">TB-OS 2.6 · LED PANEL 128×64 · PRISM GLASS EDITION</div><canvas class="dot" id="blogo" data-text="TESLA BAR ♥" data-max="16" data-manual="1"></canvas><div class="bbar"><i id="bbar"></i></div><div class="brow small"><span id="bmsg">POWER ON</span><span id="bpct">000%</span></div></div></div>
+
+<style>
+.prog{position:fixed;left:0;right:0;top:0;height:3px;z-index:31;pointer-events:none}
+.prog i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--led) 0 6px,transparent 6px 8px);box-shadow:0 0 10px var(--led);transform-origin:0 50%;transform:scaleX(0)}
+.top nav a{position:relative;flex:none;transition:color .25s}
+.top nav{scrollbar-width:none}.top nav::-webkit-scrollbar{display:none}
+.top b{white-space:nowrap;flex:none}
+.top nav a::after{content:"";position:absolute;left:8px;right:8px;bottom:2px;height:2px;background:repeating-linear-gradient(90deg,var(--led) 0 3px,transparent 3px 5px);transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.7,0,.2,1)}
+.top nav a.on::after,.top nav a:hover::after{transform:none}
+.top nav a:hover{color:var(--led2)}
+.rail{position:fixed;right:max(1.2vw,10px);top:50%;transform:translateY(-50%);z-index:30;display:grid;gap:10px}
+.rail a{display:block;width:10px;height:10px;border-radius:5px;background:var(--unlit);border:1px solid var(--line);transition:height .4s cubic-bezier(.2,.9,.3,1.3),background .3s,box-shadow .3s}
+.rail a.on{height:34px;background:var(--led);border-color:var(--led);box-shadow:0 0 12px var(--led)}
+.rail a:hover{background:var(--led2)}
+@media(max-width:820px){.rail{display:none}}
+.pager .pgw{display:inline-block;overflow:hidden;font-size:22px;line-height:1.3;height:1.3em;vertical-align:bottom}
+.pager #pg{display:inline-block}
+.pager .pgt{font-size:22px;margin-left:-6px;opacity:.6}
+.top{position:fixed;inset:0 0 auto;z-index:30;display:flex;align-items:center;gap:16px;padding:12px max(4vw,16px);background:linear-gradient(#000d,transparent)}
+.top b{font-family:DotGothic16,monospace;font-size:20px;color:var(--led);text-shadow:0 0 12px var(--led)}
+.top nav{margin-left:auto;display:flex;gap:6px;overflow-x:auto}
+.top nav a{font-family:DotGothic16,monospace;color:var(--mute);text-decoration:none;padding:6px 8px;white-space:nowrap}
+.top nav a.on{color:var(--led);text-shadow:0 0 8px var(--led)}
+.pager{position:fixed;right:max(4vw,16px);bottom:18px;z-index:30;display:flex;gap:12px;align-items:center;font-family:DotGothic16,monospace;color:var(--led);text-shadow:0 0 10px var(--led);pointer-events:none}
+.pager #pg{font-size:22px}
+.pager i{font-style:normal;animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+</style>
+<header class="top"><b>TESLA BAR ♥</b><nav aria-label="페이지"><a href="#s1">01 PICK ONE</a><a href="#s2">02 DROP</a><a href="#s3">03 NAILS</a><a href="#s4">04 DUMP</a><a href="#s5">05 SCENES</a></nav></header>
+<div class="prog" aria-hidden="true"><i id="progbar"></i></div>
+<nav class="rail" aria-label="슬라이드 바로가기"><a href="#s1" aria-label="01 PICK ONE"></a><a href="#s2" aria-label="02 DROP"></a><a href="#s3" aria-label="03 NAILS"></a><a href="#s4" aria-label="04 DUMP"></a><a href="#s5" aria-label="05 SCENES"></a></nav>
+<div class="pager" aria-hidden="true"><span class="pgw"><span id="pg">01</span></span><span class="pgt">/ 05</span><i>▶ SCROLL</i></div>
+<div class="cur" aria-hidden="true"><i></i><b><span></span></b></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="vig" aria-hidden="true"></div>
+<p id="sr" class="sr" aria-live="polite"></p>
+
+<style>
+.s1{padding:0;min-height:100svh;overflow:hidden}
+.s1 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:pan-y}
+.s1 .ov{position:relative;z-index:2;padding:124px max(4vw,16px) 0;max-width:720px;pointer-events:none;transition:opacity .4s}
+.s1 .ov>*{pointer-events:auto}
+.strip{position:absolute;left:0;right:0;height:46px;z-index:3}
+.strip canvas{height:46px}
+.s-top{top:64px}
+.picked{position:absolute;z-index:3;right:max(4vw,16px);top:120px;width:min(360px,calc(100vw - 32px));border:3px solid var(--led);border-radius:18px;padding:16px;background:#000c;box-shadow:0 0 30px color-mix(in srgb,var(--led) 35%,transparent);transition:opacity .4s,transform .4s}
+.picked.off{opacity:0;transform:translateY(16px);pointer-events:none}
+.picked p{margin:10px 0 14px;color:var(--mute);font-size:15px}
+.dock{position:absolute;z-index:3;left:max(4vw,16px);right:max(4vw,16px);bottom:64px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dock .chip{min-height:40px;padding:0 14px;font-size:14px}
+.dock .sep{flex:1}
+.load{position:absolute;z-index:4;left:50%;top:55%;transform:translate(-50%,-50%);transition:opacity .5s}
+.load.done{opacity:0;pointer-events:none}
+.tip{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-140%);font-family:DotGothic16,monospace;color:#000;background:var(--led);padding:4px 10px;border-radius:8px;box-shadow:0 0 18px var(--led);opacity:0;transition:opacity .2s;white-space:nowrap}
+@media(max-width:820px){.picked{top:auto;bottom:110px}.s1 .ov{padding-top:120px}}
+#load{display:none}
+.s1 .flash{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(circle at 45% 62%,var(--led2),transparent 60%);opacity:0;mix-blend-mode:screen}
+.picked>*{transition:opacity .45s,transform .45s cubic-bezier(.2,.9,.3,1)}
+.picked>:nth-child(2){transition-delay:.08s}.picked>:nth-child(3){transition-delay:.16s}.picked>:nth-child(4){transition-delay:.26s}
+.picked.off>*{opacity:0;transform:translateY(12px);transition-delay:0s}
+.picked p{min-height:3.2em}
+</style>
+<section class="slide s1" id="s1" aria-label="01 픽 원 — 3D 스테이지">
+<canvas id="gl" aria-label="LED 무대 위 받침대 여섯 개에 프리즘 글라스 테슬라 바가 놓여 있어요. 마우스를 올리면 떠오르고, 누르면 골라져요."></canvas>
+<div class="strip s-top"><canvas class="dot marq" data-text="TESLA BAR ♥ PICK ONE ♥ PRISM GLASS EDITION ♥ " aria-hidden="true"></canvas></div>
+<div class="ov"><canvas class="dot" data-text="PICK ONE!" data-max="13" role="img" aria-label="PICK ONE!"></canvas>
+<p class="lede" style="margin-top:14px">여섯 개 중 딱 하나만. 마음에 드는 기기에 마우스를 올려 보고, 눌러서 골라 보세요.</p></div>
+<div class="tip" id="tip"></div>
+<div class="flash" aria-hidden="true"></div>
+<div class="picked off" id="picked"><div class="small">YOU PICKED ♥</div><canvas class="dot" id="pname" data-text="XT-26000" data-max="9" role="img" aria-label="XT-26000"></canvas><p id="pdesc"></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="chip" id="pposter">맛 포스터</button><button class="chip" id="again">다시 고르기</button></div></div>
+<div class="load small" id="load">LOADING 0%</div>
+<div class="dock"><div id="plist" style="display:flex;gap:6px;flex-wrap:wrap" role="group" aria-label="제품 고르기"></div><span class="sep"></span>
+<div class="modes" role="group" aria-label="LED 색" style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" data-m="pink" aria-pressed="true">PINK</button><button class="chip" data-m="ice" aria-pressed="false">ICE</button><button class="chip" data-m="gold" aria-pressed="false">GOLD</button><button class="chip" data-m="off" aria-pressed="false">BLACKOUT</button></div></div>
+</section>
+
+<style>
+.drop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;flex:1}
+.reel{position:relative;border:3px solid var(--led);border-radius:18px;padding:20px;background:#000a;box-shadow:0 0 30px color-mix(in srgb,var(--led) 35%,transparent),inset 0 0 30px #000}
+.reel .win{height:130px;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:radial-gradient(circle,var(--unlit) 1.6px,transparent 2px) 0 0/8px 8px}
+.lever{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.lever .chip{min-height:56px;font-size:20px;padding:0 28px}
+.coll{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:16px}
+.coll button{position:relative;aspect-ratio:4/5;border:2px dashed var(--line);border-radius:8px;overflow:hidden;padding:0;background:#0008;transition:transform .3s cubic-bezier(.2,.9,.3,1.4)}
+.coll button::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:20px DotGothic16,monospace;color:var(--line)}
+.coll button.got::after{content:none}
+.coll button.got:hover{transform:translateY(-4px) rotate(-3deg)}
+.coll button.pop{animation:pop .6s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{0%{scale:.5}}
+.reel .win{position:relative}
+.reel .win::after{content:"";position:absolute;left:0;right:0;height:30%;background:linear-gradient(transparent,color-mix(in srgb,var(--led) 16%,transparent),transparent);animation:scan 2.6s linear infinite;pointer-events:none}
+@keyframes scan{from{top:-30%}to{top:100%}}
+.reel.spin{animation:jit .08s steps(2) infinite}
+.reel.spin .win{box-shadow:inset 0 0 0 2px var(--led),inset 0 0 30px color-mix(in srgb,var(--led) 30%,transparent)}
+@keyframes jit{50%{translate:0 1px}}
+.reel.hit{animation:hit .7s ease-out}
+@keyframes hit{15%{box-shadow:0 0 90px var(--led),inset 0 0 50px var(--led)}}
+.coll button img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s}
+.coll button.got{border:2px solid var(--led);box-shadow:0 0 12px color-mix(in srgb,var(--led) 50%,transparent)}
+.coll button.got img{opacity:1}
+.machine3d{position:relative}
+#gmc{display:block;width:100%;aspect-ratio:4/5;max-height:76svh;cursor:grab;touch-action:pan-y}
+@media(max-width:820px){.drop{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="slide" id="s2" aria-label="02 플레이버 드롭 — 3D 뽑기 기계">
+<div class="drop">
+<div><canvas class="dot" data-text="FLAVOR|DROP!" data-max="13" role="img" aria-label="FLAVOR DROP!"></canvas>
+<div class="reel" style="margin-top:20px"><div class="win"><canvas class="dot" id="reel" data-text="PULL!" data-max="14" data-raster="1" role="img" aria-label="뽑기 창"></canvas></div>
+<div class="lever"><button class="chip" id="pull">PULL ▼</button><button class="chip" id="openCap" disabled>캡슐 열기</button><span class="small" id="got">0 / 6</span></div></div>
+<div class="coll" id="coll" aria-label="모은 맛 포스터"></div>
+<p class="lede" style="margin-top:14px">레버를 당기면 전광판이 맛을 돌리고, 기계에서 캡슐이 굴러 나와요. 캡슐을 누르면 포스터가 열리고 도감에 모여요.</p></div>
+<div class="machine3d"><canvas id="gmc" aria-label="유리 돔 안에 캡슐이 가득한 3D 뽑기 기계. 손잡이를 누르면 캡슐이 떨어져요."></canvas></div>
+</div>
+</section>
+
+
+<style>
+.nails{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:clamp(20px,4vw,56px);align-items:center;flex:1}
+.nailset{display:flex;gap:16px;margin:22px 0}
+.nail{width:70px;height:112px;border-radius:38px 38px 12px 12px;border:3px solid transparent;box-shadow:inset 0 10px 18px #fff6,0 8px 20px #000a;transition:transform .2s}
+.nail[aria-pressed=true]{border-color:var(--led);transform:translateY(-8px);box-shadow:inset 0 10px 18px #fff6,0 0 22px var(--led)}
+.n1{background:linear-gradient(180deg,transparent 70%,#ff8fc8 70%),repeating-conic-gradient(#ffd3e7 0 25%,#ffb1d4 0 50%) 0 0/16px 16px}
+.n2{background:radial-gradient(circle at 50% 40%,#fff 0 4px,transparent 5px),linear-gradient(90deg,#9b6bff 50%,#8ff0c6 50%)}
+.n3{background:conic-gradient(from 200deg,#ffb3e6,#c9a6ff,#9fd8ff,#ffb3e6)}
+.screen{position:relative;border:3px solid var(--led);border-radius:18px;overflow:hidden;aspect-ratio:4/5;box-shadow:0 0 34px color-mix(in srgb,var(--led) 35%,transparent)}
+.screen img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .35s}
+.screen::after{content:"";position:absolute;inset:0;z-index:3;background:repeating-linear-gradient(0deg,#0003 0 2px,transparent 2px 4px);pointer-events:none}
+.screen{transition:transform .5s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.screen canvas.px{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .18s}
+.screen .glare{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),#fff4,transparent 45%);mix-blend-mode:screen;opacity:0;transition:opacity .3s}
+.screen:hover .glare{opacity:1}
+.screen .rec,.screen .ntag{position:absolute;z-index:4;left:14px;padding:2px 9px;border-radius:6px;background:#000b;font-size:13px}
+.screen .rec{top:14px}.screen .rec b{font-weight:400;animation:blink 1s steps(2) infinite}
+.screen .ntag{bottom:14px}
+.nail{position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.2,.9,.3,1.5),border-color .25s,box-shadow .25s}
+.nail::after{content:"";position:absolute;inset:-30%;background:linear-gradient(115deg,transparent 42%,#fffa 50%,transparent 58%);transform:translateX(-80%);transition:transform .7s}
+.nail:hover::after{transform:translateX(80%)}
+.nail:hover{transform:translateY(-4px) rotate(-4deg)}
+.nail[aria-pressed=true]:hover{transform:translateY(-10px) rotate(-2deg)}
+@media(max-width:820px){.nails{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="slide" id="s3" aria-label="03 네일 매칭">
+<div class="nails">
+<div><canvas class="dot" data-text="MATCH|YOUR NAILS" data-max="12" role="img" aria-label="MATCH YOUR NAILS"></canvas>
+<div class="nailset" role="group" aria-label="네일 디자인"><button class="nail n1" data-n="0" aria-pressed="true" aria-label="핑크 체커보드 네일"></button><button class="nail n2" data-n="1" aria-pressed="false" aria-label="퍼플 민트 별 네일"></button><button class="nail n3" data-n="2" aria-pressed="false" aria-label="홀로그램 오로라 네일"></button></div>
+<canvas class="dot" id="nname" data-text="X-POD 핑크" data-max="8" data-raster="1" role="img" aria-label="X-POD 핑크"></canvas>
+<p class="lede" id="ntxt" style="margin-top:12px">베이비 핑크 체커보드에 크롬 팁. 같은 핑크의 X-POD를 쥐었어요.</p></div>
+<div class="screen" data-cur="LOOK"><img id="nimg" src="img/hand_pink.webp" alt="핑크 체커보드 네일로 핑크 X-POD를 쥔 손"><canvas class="px" id="npx" aria-hidden="true"></canvas><span class="glare"></span><span class="rec small" aria-hidden="true"><b>●</b> LIVE</span><span class="ntag small" id="ntag" aria-hidden="true">X-POD 핑크</span></div>
+</div>
+</section>
+
+<style>
+.board{position:relative;flex:1;min-height:640px;margin-top:20px;border:3px solid var(--led);border-radius:20px;overflow:hidden;touch-action:none;box-shadow:inset 0 0 60px #000,0 0 30px color-mix(in srgb,var(--led) 25%,transparent)}
+.card{position:absolute;left:0;top:0;width:clamp(120px,17vw,220px);padding:7px 7px 26px;background:#f6f2ec;border-radius:3px;box-shadow:0 14px 30px #000b;cursor:grab;user-select:none;opacity:0;will-change:transform;transition:box-shadow .25s}
+.card.in{opacity:1}
+.card.fly{transition:transform .9s cubic-bezier(.2,.9,.25,1),opacity .4s,box-shadow .25s}
+.card img{width:100%;display:block;pointer-events:none}
+.card .cap{position:absolute;left:10px;bottom:4px;font:12px DotGothic16,monospace;color:#8a7984;letter-spacing:.04em}
+.card.tape::before{content:"";position:absolute;left:50%;top:-11px;width:72px;height:22px;translate:-50% 0;rotate:var(--tr,-4deg);background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--led) 60%,#fff0) 0 6px,color-mix(in srgb,var(--led) 38%,#fff0) 6px 12px);box-shadow:0 1px 3px #0004;z-index:1}
+.card.drag{cursor:grabbing;box-shadow:0 0 0 3px var(--led),0 40px 70px #000d}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+</style>
+<section class="slide" id="s4" aria-label="04 포토 덤프">
+<canvas class="dot" data-text="2AM PHOTO DUMP ♥" data-max="12" role="img" aria-label="2AM PHOTO DUMP"></canvas>
+<div class="row"><button class="chip" id="shuffle">SHUFFLE</button><button class="chip" id="tidy">GRID</button><span class="lede">끌어서 옮기고, 두 번 누르면 크게 봐요.</span></div>
+<div class="board" id="board" aria-label="드래그할 수 있는 사진 카드"></div>
+</section>
+
+<style>
+.scenes{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:20px 2px;flex:1}
+.scenes figure{position:relative;flex:0 0 min(340px,80vw);margin:0;scroll-snap-align:start;transition:opacity .45s,scale .45s cubic-bezier(.2,.8,.2,1)}
+.scenes figure:not(.on){opacity:.45;scale:.95}
+.scenes.grab{scroll-snap-type:none;user-select:none}
+.frame{height:min(62svh,620px);overflow-y:auto;border:3px solid var(--led);border-radius:16px;background:#000;box-shadow:0 0 24px color-mix(in srgb,var(--led) 25%,transparent);scrollbar-width:none}
+.frame::-webkit-scrollbar{width:0}
+.frame img{width:100%;display:block}
+.sbar{position:absolute;right:-10px;top:0;width:4px;height:min(62svh,620px);border-radius:2px;background:var(--unlit)}
+.sbar b{display:block;width:100%;height:0;border-radius:2px;background:var(--led);box-shadow:0 0 8px var(--led)}
+.shint{position:absolute;right:14px;top:14px;padding:4px 10px;border-radius:8px;background:#000c;font-size:13px;pointer-events:none;transition:opacity .4s;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(5px)}}
+.scenes figcaption{margin-top:8px}
+.foot{padding:28px max(4vw,16px) 64px;color:var(--mute);font-size:14px}
+.warn{border:2px dashed var(--led);border-radius:12px;padding:14px;text-align:center;margin-bottom:12px;font-family:DotGothic16,monospace;color:var(--led)}
+.modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;align-content:center;gap:14px;background:#000d;padding:20px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal.on{display:grid;animation:fade .3s}
+.modal.closing{animation:fade .3s reverse forwards}
+.modal figure{margin:0;display:grid;gap:10px;justify-items:center}
+.modal img{max-width:min(560px,92vw);max-height:76vh;border-radius:10px;border:3px solid var(--led);box-shadow:0 0 50px color-mix(in srgb,var(--led) 40%,transparent)}
+/* capsule reveal */
+.reveal{position:fixed;inset:0;z-index:55;display:none;place-items:center;align-content:center;gap:22px;padding:20px;overflow:hidden;isolation:isolate;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:backdrop-filter .5s}
+.reveal::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c,#ff4fa8) 32%,#000),#000e 62%);transition:opacity .5s}
+.reveal.on{display:grid;animation:fade .3s}
+.reveal.leaving{-webkit-backdrop-filter:none;backdrop-filter:none}
+.reveal.leaving::before,.reveal.leaving .rfoot,.reveal.leaving .rays{opacity:0!important;transition:opacity .35s}
+.rstage{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;width:min(320px,74vw,50vh);aspect-ratio:4/5}
+.rstage>*{grid-area:1/1}
+.rays{position:absolute;left:50%;top:50%;translate:-50% -50%;width:170vmax;height:170vmax;pointer-events:none;background:repeating-conic-gradient(color-mix(in srgb,var(--c) 55%,transparent) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000,transparent 42%);mask:radial-gradient(circle,#000,transparent 42%);opacity:0;scale:.3;transition:opacity .6s,scale .9s cubic-bezier(.2,.9,.3,1);animation:spin 16s linear infinite}
+.reveal.open .rays{opacity:.55;scale:1}
+.cap{position:relative;width:64%;aspect-ratio:1;animation:capin .6s cubic-bezier(.3,1.5,.5,1) both,wob .38s .6s ease-in-out 2}
+.cap i{position:absolute;left:0;width:100%;height:50%;transition:transform .75s cubic-bezier(.5,-.3,.3,1),opacity .75s}
+.cap .ct{top:0;border-radius:999px 999px 0 0;background:radial-gradient(circle at 32% 36%,#fffd 0 7%,transparent 28%),radial-gradient(circle at 50% 130%,color-mix(in srgb,var(--c) 60%,#000),var(--c) 72%);box-shadow:0 0 40px color-mix(in srgb,var(--c) 60%,transparent)}
+.cap .cb{bottom:0;border-radius:0 0 999px 999px;background:radial-gradient(circle at 40% -10%,#fff,#efe4ec 45%,#a99aa6);border-top:7px solid #dfe3ec;box-shadow:inset 0 -16px 30px #0004}
+.reveal.open .ct{transform:translate(-30%,-130%) rotate(-30deg);opacity:0}
+.reveal.open .cb{transform:translate(22%,130%) rotate(20deg);opacity:0}
+@keyframes capin{from{transform:translateY(-70vh) rotate(-50deg)}}
+@keyframes wob{25%{transform:rotate(-14deg) scale(1.04)}75%{transform:rotate(14deg) scale(1.04)}}
+.rposter{position:relative;margin:0;width:100%;height:100%;opacity:0;scale:.3;transition:opacity .4s .1s,scale .75s .1s cubic-bezier(.2,1.5,.4,1)}
+.rposter img{display:block;width:100%;height:100%;object-fit:cover;border-radius:12px;border:3px solid var(--led);box-shadow:0 0 70px var(--c)}
+.reveal.open .rposter{opacity:1;scale:1}
+.stamp{position:absolute;right:-16px;top:-16px;padding:6px 12px;border-radius:10px;background:var(--led);color:#000;font:20px DotGothic16,monospace;box-shadow:0 0 22px var(--led);rotate:12deg;opacity:0;scale:2.6;transition:opacity .15s .8s,scale .35s .8s cubic-bezier(.3,1.8,.5,1)}
+.reveal.open .stamp{opacity:1;scale:1}
+.rfoot{display:grid;justify-items:center;gap:12px;opacity:0;transform:translateY(12px);transition:opacity .4s .7s,transform .4s .7s}
+.reveal.open .rfoot{opacity:1;transform:none}
+.rname{font:clamp(22px,4vw,34px) DotGothic16,monospace;color:var(--led);text-shadow:0 0 14px var(--led)}
+</style>
+<section class="slide" id="s5" aria-label="05 상세페이지">
+<canvas class="dot" data-text="SCENE BY SCENE" data-max="12" role="img" aria-label="SCENE BY SCENE"></canvas>
+<div class="row"><button class="chip" id="sp" aria-label="이전">◀</button><button class="chip" id="sn" aria-label="다음">▶</button><span class="small" id="scount" aria-hidden="true">01 / 04</span><span class="lede">섹션마다 장면 하나. 카드 안에서 위아래로 스크롤하세요.</span></div>
+<div class="scenes" id="scenes"></div>
+</section>
+<footer class="foot"><div class="warn">법정 경고문구 영역 (PLACEHOLDER)</div>면접용 가상 브랜드 제안 시안입니다. 3D 제품은 Matter Lab 4컷 생성(리퀴드 크롬 재질)으로 만들었어요.</footer>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="크게 보기"><figure><img id="mimg" alt=""><figcaption id="mcap" class="small"></figcaption></figure><button class="chip" id="mclose">CLOSE ✕</button></div>
+<div class="reveal" id="reveal" role="dialog" aria-modal="true" aria-label="캡슐 열기"><div class="rstage"><div class="rays"></div><div class="cap" id="rcap"><i class="ct"></i><i class="cb"></i></div><figure class="rposter"><img id="rimg" alt=""><span class="stamp" id="rstamp">NEW!</span></figure></div><div class="rfoot"><div class="rname" id="rname"></div><button class="chip" id="rkeep">도감에 넣기 ♥</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const TB=window.TB={};
+const fine=matchMedia('(pointer:fine)').matches;
+let bootDone;TB.booted=new Promise(r=>bootDone=r);
+TB.say=t=>{$('#sr').textContent=t};
+const F5={A:"01110100011000111111100011000110001",B:"11110100011000111110100011000111110",C:"01110100011000010000100001000101110",D:"11100100101000110001100011001011100",E:"11111100001000011110100001000011111",F:"11111100001000011110100001000010000",G:"01110100011000010111100011000101111",H:"10001100011000111111100011000110001",I:"01110001000010000100001000010001110",J:"00111000100001000010000101001001100",K:"10001100101010011000101001001010001",L:"10000100001000010000100001000011111",M:"10001110111010110101100011000110001",N:"10001100011100110101100111000110001",O:"01110100011000110001100011000101110",P:"11110100011000111110100001000010000",Q:"01110100011000110001101011001001101",R:"11110100011000111110101001001010001",S:"01111100001000001110000010000111110",T:"11111001000010000100001000010000100",U:"10001100011000110001100011000101110",V:"10001100011000110001100010101000100",W:"10001100011000110101101011010101010",X:"10001100010101000100010101000110001",Y:"10001100010101000100001000010000100",Z:"11111000010001000100010001000011111",
+"0":"01110100011001110101110011000101110","1":"00100011000010000100001000010001110","2":"01110100010000100010001000100011111","3":"11110000010000101110000010000111110","4":"00010001100101010010111110001000010","5":"11111100001111000001000011000101110","6":"00110010001000011110100011000101110","7":"11111000010001000100010000100001000","8":"01110100011000101110100011000101110","9":"01110100011000101111000010001001100",
+" ":"000000000000000000000","!":"1111101","?":"01110100010000100010001000000000100",".":"0000001","-":"000000000111000000000","/":"00001000100001000100010001000010000","♥":"01010111111111111111011100010000000",":":"0100010",",":"0000011"};
+const W5=c=>{const g=F5[c]||F5[' '];return g.length/7};
+const bit=(c,x,y)=>{const g=F5[c]||F5[' '],w=g.length/7;return g[y*w+x]==='1'};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// --- dot text: 5x7 for Latin, raster-sampled for Korean
+const raster=(txt,rows)=>{const c=document.createElement('canvas'),k=rows*6;c.height=k;const x=c.getContext('2d');x.font=`900 ${k*.92}px "Noto Sans KR"`;c.width=Math.ceil(x.measureText(txt).width)+4;x.font=`900 ${k*.92}px "Noto Sans KR"`;x.fillStyle='#fff';x.textBaseline='middle';x.fillText(txt,2,k/2);
+ const d=x.getImageData(0,0,c.width,k).data,cols=Math.ceil(c.width/6),m=[];for(let r=0;r<rows;r++){const row=[];for(let q=0;q<cols;q++){let s=0;for(let yy=0;yy<6;yy++)for(let xx=0;xx<6;xx++){const px=q*6+xx,py=r*6+yy;if(px<c.width)s+=d[(py*c.width+px)*4+3]}row.push(s/36>110)}m.push(row)}return m};
+const grid=(text,isR)=>{const lines=text.split('|');if(isR)return lines.map(l=>raster(l,11));
+ return lines.map(l=>{const cols=[...l].reduce((a,c)=>a+W5(c)+1,0)-1,m=Array.from({length:7},()=>Array(cols).fill(false));let x=0;for(const c of l){const w=W5(c);for(let y=0;y<7;y++)for(let i=0;i<w;i++)if(bit(c,i,y))m[y][x+i]=true;x+=w+1}return m})};
+// glow sprite per (cell, colour): one drawImage per lit dot instead of a shadowBlur per dot
+const SPR=new Map();
+const sprite=(cell,col)=>{const key=cell+col;let c=SPR.get(key);if(c)return c;if(SPR.size>48)SPR.clear();const s=cell*3,d=2;c=document.createElement('canvas');c.width=c.height=Math.ceil(s*d);const x=c.getContext('2d');x.scale(d,d);x.shadowColor=col;x.shadowBlur=cell*.9*d;x.fillStyle=col;x.beginPath();x.arc(s/2,s/2,cell*.42,0,7);x.fill();SPR.set(key,c);return c};
+class Dot{constructor(cv){this.cv=cv;this.k=0;this.h=0;this.px=this.py=-1e4;this.set(cv.dataset.text);new ResizeObserver(()=>this.draw()).observe(cv);
+ if(cv.dataset.manual)return;
+ // first view: light up after boot. Coming back: re-light like a billboard changing slides
+ new IntersectionObserver(e=>{if(!e[0].isIntersecting)return;if(!this.seen){this.seen=1;TB.booted.then(()=>this.anim())}else if(!still&&this.k>=1)this.anim(650)},{threshold:.25}).observe(cv);
+ // pointer pushes lit dots away and heats them white
+ if(fine&&!still){cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();this.px=e.clientX-r.left;this.py=e.clientY-r.top;this.hot=1;this.loop()});cv.addEventListener('pointerleave',()=>{this.hot=0})}}
+ set(txt){this.text=txt;this.m=grid(txt,!!this.cv.dataset.raster);this.cols=Math.max(...this.m.map(l=>l[0].length));this.rows=this.m.reduce((a,l)=>a+l.length,0)+(this.m.length-1)*2;
+  this.order=[];this.m.forEach(l=>l.forEach(r=>r.forEach(v=>{if(v)this.order.push(Math.random())})));if(this.seen&&TB.isBooted)this.anim(250);else this.draw()}
+ anim(ms=900){this.order=this.order.map(()=>Math.random());if(still){this.k=1;return this.draw()}const t0=performance.now(),id=this.aid=(this.aid||0)+1;this.k=0;
+  const f=n=>{if(id!==this.aid)return;this.k=Math.min(1,(n-t0)/ms);this.draw();if(this.k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+ loop(){if(this.run)return;this.run=1;const f=()=>{this.h+=((this.hot?1:0)-this.h)*.14;this.draw();if(this.hot||this.h>.01)requestAnimationFrame(f);else{this.run=0;this.h=0;this.draw()}};requestAnimationFrame(f)}
+ draw(){const cv=this.cv,W=cv.clientWidth;if(!W||!this.m)return;const mx=+cv.dataset.max||20,cell=Math.max(3,Math.min(mx,Math.floor(W/this.cols))),H=cell*this.rows,dpr=Math.min(devicePixelRatio,2),sz=W+'x'+H+'x'+dpr;
+  if(this.sz!==sz){this.sz=sz;cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const sp=sprite(cell,css('--led')),ss=cell*3,R=cell*5,h=this.h,lit=[];let hot=null;
+  x.beginPath();let oy=0,n=0;
+  for(const l of this.m){for(let y=0;y<l.length;y++){const row=l[y];for(let i=0;i<this.cols;i++){const cx=i*cell+cell/2,cy=(oy+y)*cell+cell/2;if(row[i]&&this.order[n++]<=this.k)lit.push(cx,cy);else{x.moveTo(cx+cell*.28,cy);x.arc(cx,cy,cell*.28,0,7)}}}oy+=l.length+2}
+  x.fillStyle=css('--unlit');x.fill();
+  for(let j=0;j<lit.length;j+=2){let cx=lit[j],cy=lit[j+1],s=1;if(h>.01){const dx=cx-this.px,dy=cy-this.py,d=Math.hypot(dx,dy);if(d<R){const f=(1-d/R)**2*h;cx+=dx/(d||1)*f*cell*1.6;cy+=dy/(d||1)*f*cell*1.6;s=1+f*.7;if(f>.2)(hot||(hot=[])).push(cx,cy,f)}}x.drawImage(sp,cx-ss*s/2,cy-ss*s/2,ss*s,ss*s)}
+  if(hot){x.fillStyle=css('--led2');x.beginPath();for(let j=0;j<hot.length;j+=3){const r=cell*.36*hot[j+2];x.moveTo(hot[j]+r,hot[j+1]);x.arc(hot[j],hot[j+1],r,0,7)}x.fill()}}}
+const dots=[...document.querySelectorAll('canvas.dot:not(.marq)')].map(c=>c.__d=new Dot(c));
+document.fonts&&document.fonts.ready.then(()=>dots.forEach(d=>d.set(d.text)));
+// --- fx: pixel-snapped LED sparks
+const fx=$('#fx'),fxc=fx.getContext('2d');let parts=[],fxOn=false;
+const fxs=()=>{const d=Math.min(devicePixelRatio,2);fx.width=innerWidth*d;fx.height=innerHeight*d;fxc.setTransform(d,0,0,d,0,0)};fxs();addEventListener('resize',fxs);
+const fxLoop=()=>{fxc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.l>0);fxc.shadowBlur=10;
+ for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.97;p.l-=p.d;fxc.globalAlpha=Math.max(0,p.l);fxc.fillStyle=fxc.shadowColor=p.c;fxc.beginPath();fxc.arc(Math.round(p.x/4)*4,Math.round(p.y/4)*4,p.r*(.5+p.l*.5),0,7);fxc.fill()}
+ fxc.globalAlpha=1;if(parts.length)requestAnimationFrame(fxLoop);else{fxOn=false;fxc.clearRect(0,0,innerWidth,innerHeight)}};
+TB.burst=(x,y,o={})=>{if(still)return;const cols=o.cols||[css('--led'),css('--led2'),'#ffffff'];for(let i=0;i<(o.n||16);i++){const a=Math.random()*6.283,v=(o.v||5)*(.35+Math.random()*.9);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(o.up||0),g:o.g??.16,l:1,d:.014+Math.random()*.02,r:(o.r||3)*(.6+Math.random()*.7),c:cols[i%cols.length]})}if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}};
+TB.burstAt=(el,o)=>{const r=el.getBoundingClientRect();TB.burst(r.left+r.width/2,r.top+r.height/2,o)};
+TB.type=(el,txt,speed=20)=>{const id=el._tid=(el._tid||0)+1;if(still){el.textContent=txt;return}el.textContent='';el.classList.add('typing');let i=0;const f=()=>{if(el._tid!==id)return;el.textContent=txt.slice(0,++i);if(i<txt.length)setTimeout(f,speed);else el.classList.remove('typing')};f()};
+// --- boot: the logo lights up dot by dot with the real loading progress (fonts + page + 6 models)
+const boot=$('#boot'),blogo=$('#blogo').__d,need=8,bt0=performance.now();let have=0,shown=0;
+const MSG=['POWER ON','WARMING UP LEDS','LOADING PRISM GLASS','POLISHING CHROME','TUNING THE PINK','READY ♥'];
+TB.prog=()=>{have=Math.min(need,have+1)};
+const endBoot=()=>{boot.classList.add('out');setTimeout(()=>{TB.isBooted=1;bootDone();document.documentElement.classList.remove('booting')},still?0:420);setTimeout(()=>boot.remove(),still?0:1000)};
+const bootTick=n=>{const goal=n-bt0>8000?1:have/need;shown+=(goal-shown)*(still?1:.09);const p=Math.min(1,shown+.006);blogo.k=p;blogo.draw();
+ $('#bbar').style.width=(p*100)+'%';$('#bpct').textContent=String(Math.round(p*100)).padStart(3,'0')+'%';$('#bmsg').textContent=MSG[Math.min(MSG.length-1,Math.floor(p*(MSG.length-1)+.02))];
+ if(p>=.995&&n-bt0>(still?0:1400))return endBoot();requestAnimationFrame(bootTick)};
+document.fonts?document.fonts.ready.then(TB.prog):TB.prog();if(document.readyState==='complete')TB.prog();else addEventListener('load',TB.prog);requestAnimationFrame(bootTick);
+// --- cursor: LED ring that grows over buttons and shows a label over things you can drag / pick
+const cur=$('.cur'),cdot=cur.querySelector('i'),cring=cur.querySelector('b'),clab=cring.querySelector('span'),glow=$('.glowdots');let px=-200,py=-200,rx=-200,ry=-200,lastT=null;
+const curState=t=>{if(!t||!t.closest)return;lastT=t;const lab=t.closest('[data-cur]')?.dataset.cur,link=!lab&&t.closest('button:not(:disabled),a,.nail');cur.classList.toggle('lab',!!lab);cur.classList.toggle('link',!!link);if(lab)clab.textContent=lab};
+TB.recur=()=>curState(lastT);
+addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY;glow.style.setProperty('--mx',px+'px');glow.style.setProperty('--my',py+'px');if(fine&&!still){cdot.style.transform=`translate(${px}px,${py}px)`;cur.classList.remove('hide');curState(e.target)}},{passive:true});
+if(fine&&!still){document.documentElement.classList.add('fine');
+ document.addEventListener('pointerleave',()=>cur.classList.add('hide'));addEventListener('pointerdown',()=>cur.classList.add('down'));addEventListener('pointerup',()=>cur.classList.remove('down'));
+ const cl=()=>{rx+=(px-rx)*.2;ry+=(py-ry)*.2;cring.style.transform=`translate(${rx}px,${ry}px)`;requestAnimationFrame(cl)};cl();
+ // magnetic chips
+ let mg=null;addEventListener('pointermove',e=>{const b=e.target.closest?.('.chip:not(:disabled)');if(mg&&mg!==b){mg.style.transform='';mg=null}if(!b)return;mg=b;const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.22}px,${(e.clientY-r.top-r.height/2)*.35}px)`},{passive:true})}
+addEventListener('pointerdown',e=>{if(e.target.closest?.('.chip:not(:disabled),.nail'))TB.burst(e.clientX,e.clientY,{n:12,v:3.2,r:2.4,g:.08})});
+const tilt=(el,a)=>{if(!fine||still)return;el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;el.style.transform=`perspective(1000px) rotateY(${(u-.5)*a}deg) rotateX(${(.5-v)*a*.8}deg)`;el.style.setProperty('--gx',u*100+'%');el.style.setProperty('--gy',v*100+'%')});el.addEventListener('pointerleave',()=>el.style.transform='')};
+// --- marquee strips
+const marqs=[...document.querySelectorAll('canvas.marq')].map(cv=>{const m=grid(cv.dataset.text.repeat(2),false)[0];return {cv,m,off:0}});
+const drawM=()=>{const led=css('--led'),un=css('--unlit');for(const q of marqs){const cv=q.cv,W=cv.clientWidth,H=46,cell=6;const dpr=Math.min(devicePixelRatio,2);if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+ const half=q.m[0].length/2,cols=Math.ceil(W/cell);q.off=(q.off+(still?0:.35))%half;for(let i=0;i<cols;i++){const s=Math.floor(q.off+i)%(half*2);for(let y=0;y<7;y++){const on=q.m[y][s];x.beginPath();x.arc(i*cell+3,y*cell+3+2,on?2.4:1.4,0,7);x.fillStyle=on?led:un;x.fill()}}}requestAnimationFrame(drawM)};drawM();
+// --- modes
+const setMode=m=>{document.documentElement.dataset.mode=m==='pink'?'':m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));dots.forEach(d=>d.draw());TB.onMode&&TB.onMode(m);try{localStorage.setItem('tbm',m)}catch(e){}};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));let sm='pink';try{sm=localStorage.getItem('tbm')||'pink'}catch(e){}setMode(sm);
+// --- pager
+const secs=[...document.querySelectorAll('.slide')],links=[...document.querySelectorAll('.top nav a')],rails=[...document.querySelectorAll('.rail a')];let curS=-1;
+const setS=i=>{if(i===curS||i<0)return;const dir=i>curS?1:-1;curS=i;const pg=$('#pg');pg.textContent=`0${i+1}`;if(!still)pg.animate([{transform:`translateY(${dir*100}%)`,opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.9,.3,1)'});
+ links.forEach((a,j)=>a.classList.toggle('on',i===j));rails.forEach((a,j)=>a.classList.toggle('on',i===j));$('.pager i').textContent=i===secs.length-1?'♥ THE END':'▶ SCROLL'};
+const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)setS(secs.indexOf(e.target))}),{rootMargin:'-50% 0px -50% 0px'});secs.forEach(s=>sio.observe(s));
+const pbar=$('#progbar'),onSc=()=>{const m=document.documentElement.scrollHeight-innerHeight;pbar.style.transform=`scaleX(${m>0?scrollY/m:0})`};addEventListener('scroll',onSc,{passive:true});onSc();
+// --- modal: the image grows out of whatever you clicked and shrinks back into it
+const modal=$('#modal'),mimg=$('#mimg');let mFrom=null,mBack=null;
+const flip=(el,from,rev)=>{if(still||!from)return Promise.resolve();const a=from.getBoundingClientRect(),b=el.getBoundingClientRect();if(!a.width||!b.width)return Promise.resolve();
+ const k=[{transform:`translate(${a.left+a.width/2-(b.left+b.width/2)}px,${a.top+a.height/2-(b.top+b.height/2)}px) scale(${a.width/b.width})`,opacity:.5},{transform:'none',opacity:1}];if(rev)k.reverse();
+ return el.animate(k,{duration:rev?360:520,easing:'cubic-bezier(.2,.85,.25,1)',fill:'forwards'}).finished};
+TB.open=async(src,alt,from)=>{mFrom=from||null;mBack=document.activeElement;mimg.getAnimations().forEach(a=>a.cancel());mimg.src=src;mimg.alt=alt;$('#mcap').textContent=alt;modal.classList.remove('closing');modal.classList.add('on');try{await mimg.decode()}catch(e){}flip(mimg,mFrom);$('#mclose').focus({preventScroll:true})};
+const closeM=async()=>{if(!modal.classList.contains('on')||modal.classList.contains('closing'))return;modal.classList.add('closing');await Promise.all([flip(mimg,mFrom,true),new Promise(r=>setTimeout(r,still?0:300))]);modal.classList.remove('on','closing');mimg.getAnimations().forEach(a=>a.cancel());mBack&&mBack.focus&&mBack.focus({preventScroll:true})};
+modal.onclick=closeM;
+// --- flavor drop: LED reel + 3D machine
+const FL=[['F1','라즈베리 아이스','#ff3b5c'],['F2','그레이프','#9b4dff'],['F3','블루 라즈','#3a7bff'],['F4','스트로베리','#ff2a55'],['F5','피치','#ffb08a'],['F6','워터멜론','#ff4f8f']];
+TB.FL=FL;const coll=$('#coll');FL.forEach(f=>{const b=document.createElement('button');b.dataset.id=f[0];b.setAttribute('aria-label',f[1]+' 포스터 (아직 안 뽑음)');const im=new Image();im.src=`img/poster_${f[0]}.webp`;im.alt='';b.append(im);b.onclick=()=>{if(b.classList.contains('got'))TB.open(im.src,f[1],b)};coll.append(b)});
+const reel=$('#reel').__d,reelBox=$('.reel'),got=new Set();let spinning=false,curF=null,ready=false;
+const showReel=t=>{reel.m=grid(t,true);reel.cols=Math.max(...reel.m.map(l=>l[0].length));reel.rows=reel.m.reduce((a,l)=>a+l.length,0);reel.order=Array(5000).fill(0);reel.k=1;reel.draw()};
+// each tick rolls the new word down into the window with motion blur; the last one lands with a bounce
+const pull=()=>{if(spinning||$('#reveal').classList.contains('on'))return;spinning=true;ready=false;$('#openCap').disabled=true;$('#pull').disabled=true;reelBox.classList.remove('hit');reelBox.classList.add('spin');
+ let n=0;const steps=still?1:18,pick=FL[Math.floor(Math.random()*6)];TB.onSpin&&TB.onSpin(pick);
+ const tick=()=>{n++;const last=n>=steps,f=last?pick:FL[(n+Math.floor(Math.random()*5))%6],d=40+n*n*1.3;showReel(f[1]);
+  if(!still)reel.cv.animate([{transform:'translateY(-70%)',filter:'blur(3px)',opacity:.4},{transform:'none',filter:'blur(0)',opacity:1}],{duration:last?460:Math.min(d*.9,160),easing:last?'cubic-bezier(.2,1.6,.4,1)':'linear'});
+  if(!last)return setTimeout(tick,d);
+  spinning=false;curF=pick;ready=true;$('#openCap').disabled=false;$('#pull').disabled=false;reel.cv.setAttribute('aria-label',pick[1]);reelBox.classList.remove('spin');void reelBox.offsetWidth;reelBox.classList.add('hit');
+  TB.burstAt(reel.cv,{n:30,v:6,cols:[pick[2],css('--led'),'#fff']});$('#got').textContent=`${got.size} / 6 · `+(got.has(pick[0])?'이미 있는 맛':'NEW!');TB.say(pick[1]+' 나왔어요. 캡슐을 열어 보세요.')};tick()};
+// capsule reveal: drop → wobble → split → poster + stamp → poster flies into its slot
+const rv=$('#reveal'),rimg=$('#rimg'),rpo=$('.rposter');let rvF=null,rvNew=false,rvT=[];
+const openCap=()=>{if(!ready||!curF)return;ready=false;$('#openCap').disabled=true;TB.onOpen&&TB.onOpen();rvF=curF;rvNew=!got.has(curF[0]);
+ rv.style.setProperty('--c',curF[2]);rimg.src=`img/poster_${curF[0]}.webp`;rimg.alt=curF[1]+' 포스터';$('#rname').textContent=curF[1];$('#rstamp').textContent=rvNew?'NEW!':'AGAIN ♥';
+ rv.classList.remove('open','leaving');const cap=$('#rcap');cap.style.animation='none';void cap.offsetWidth;cap.style.animation='';rv.classList.add('on');rvT.forEach(clearTimeout);
+ rvT=[setTimeout(()=>{rv.classList.add('open');TB.burst(innerWidth/2,innerHeight*.42,{n:64,v:9,g:.12,cols:[rvF[2],css('--led'),css('--led2'),'#fff']})},still?0:1350),setTimeout(()=>$('#rkeep').focus({preventScroll:true}),still?0:1900)]};
+const celebrate=()=>{showReel('COMPLETE ♥');TB.say('여섯 가지 맛을 모두 모았어요.');if(still)return;for(let i=0;i<6;i++)setTimeout(()=>TB.burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.15+Math.random()*.45),{n:54,v:8,g:.14,r:3.4}),i*200)};
+const keep=async()=>{if(!rv.classList.contains('on')||rv.classList.contains('leaving'))return;
+ if(!rv.classList.contains('open')){rvT.forEach(clearTimeout);rv.classList.add('open');TB.burst(innerWidth/2,innerHeight*.42,{n:40,v:8,cols:[rvF[2],css('--led'),'#fff']});return}
+ rv.classList.add('leaving');const f=rvF,b=coll.querySelector(`[data-id=${f[0]}]`);
+ if(!still){const a=rpo.getBoundingClientRect(),t=b.getBoundingClientRect();await rpo.animate([{transform:'none'},{transform:`translate(${t.left+t.width/2-(a.left+a.width/2)}px,${t.top+t.height/2-(a.top+a.height/2)}px) scale(${t.width/a.width}) rotate(-10deg)`}],{duration:650,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'}).finished}
+ rv.classList.remove('on','open','leaving');rpo.getAnimations().forEach(a=>a.cancel());
+ got.add(f[0]);b.classList.add('got');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');b.setAttribute('aria-label',f[1]+' 포스터');TB.burstAt(b,{n:18,v:4,cols:[f[2],css('--led'),'#fff']});
+ const done=got.size===6;$('#got').textContent=`${got.size} / 6`+(done?' ♥ COMPLETE':'');if(done&&rvNew)celebrate();$('#pull').focus({preventScroll:true})};
+rv.onclick=keep;addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(rv.classList.contains('on'))keep();else closeM()});
+$('#pull').onclick=pull;$('#openCap').onclick=openCap;TB.pull=pull;TB.openCapsule=openCap;
+// --- nails: the photo dissolves into LED dots and re-forms as the next one
+const NM=[['hand_pink','X-POD 핑크','베이비 핑크 체커보드에 크롬 팁. 같은 핑크의 X-POD를 쥐었어요.','핑크 체커보드 네일로 핑크 X-POD를 쥔 손'],['hand_purple','NEOFIT 퍼플민트','퍼플과 민트를 번갈아 칠하고 별을 올렸어요. 투톤 NEOFIT 50K와 깔맞춤.','퍼플 민트 네일로 NEOFIT 50K를 쥔 손'],['hand_irid','XS 오로라','핑크에서 블루로 번지는 홀로그램 스틸레토. 오로라 XS-60000과 같은 빛이에요.','홀로그램 네일로 XS-60000을 쥔 손']];
+const scr=$('.screen'),nim=$('#nimg'),npx=$('#npx'),pxc=npx.getContext('2d'),smc=document.createElement('canvas'),smx=smc.getContext('2d',{willReadFrequently:true});let nTok=0;
+const crop=(img,r)=>{const iw=img.naturalWidth,ih=img.naturalHeight;return iw/ih>r?[(iw-ih*r)/2,0,ih*r,ih]:[0,(ih-iw/r)/2,iw,iw/r]};
+const drawPx=(img,s)=>{const W=scr.clientWidth,H=scr.clientHeight,d=Math.min(devicePixelRatio,2);if(npx.width!==Math.round(W*d)){npx.width=Math.round(W*d);npx.height=Math.round(H*d)}pxc.setTransform(d,0,0,d,0,0);
+ const c=Math.ceil(W/s),r=Math.ceil(H/s);smc.width=c;smc.height=r;smx.drawImage(img,...crop(img,c/r),0,0,c,r);const D=smx.getImageData(0,0,c,r).data;pxc.fillStyle='#000';pxc.fillRect(0,0,W,H);
+ for(let j=0;j<r;j++)for(let i=0;i<c;i++){const o=(j*c+i)*4;pxc.fillStyle=`rgb(${D[o]},${D[o+1]},${D[o+2]})`;pxc.beginPath();pxc.arc(i*s+s/2,j*s+s/2,s*.44,0,7);pxc.fill()}};
+const tween=(ms,fn)=>new Promise(res=>{const t0=performance.now(),f=n=>{const k=Math.min(1,(n-t0)/ms);fn(k);k<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
+const swapNail=async d=>{const tok=++nTok,ni=new Image();ni.src=`img/${d[0]}.webp`;try{await ni.decode()}catch(e){}if(tok!==nTok)return;
+ if(still||!nim.naturalWidth){nim.src=ni.src;nim.alt=d[3];return}
+ npx.style.opacity=1;await tween(260,k=>{if(tok===nTok)drawPx(nim,Math.round(7+k*k*27))});if(tok!==nTok)return;nim.src=ni.src;nim.alt=d[3];
+ await tween(440,k=>{if(tok===nTok)drawPx(ni,Math.round(34-(1-(1-k)**2)*27))});if(tok===nTok)npx.style.opacity=0};
+document.querySelectorAll('.nail').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;const d=NM[b.dataset.n];document.querySelectorAll('.nail').forEach(x=>x.setAttribute('aria-pressed',x===b));swapNail(d);$('#nname').__d.set(d[1]);$('#nname').setAttribute('aria-label',d[1]);TB.type($('#ntxt'),d[2]);$('#ntag').textContent=d[1];TB.say(d[1]+'. '+d[2])});
+tilt(scr,10);
+// --- board: cards you can throw. They keep sliding, bounce off the frame and tilt with their speed
+const PH=['dot_cover','ugc_02_car','meme_M1','ugc_03_vanity','dot_D1','ugc_07_airport','meme_M2','ugc_08_beach','dot_D2','ugc_11_rug','meme_M3','ugc_13_cafe','dot_D4','ugc_14_neon','meme_M4','ugc_09_bed','dot_D5','meme_M5','ugc_05_palm','dot_D3'];
+const bd=$('#board');let z=5,bseen=false;
+const put=s=>{s.c.style.transform=`translate(${s.x}px,${s.y}px) rotate(${s.r}deg) scale(${s.s})`};
+const bounds=s=>{const W=bd.clientWidth,H=bd.clientHeight,w=s.c.offsetWidth,h=s.c.offsetHeight;return [-w*.3,W-w*.7,-h*.2,H-h*.7]};
+const fling=s=>{if(still)return put(s);const f=()=>{if(s.drag)return;const [x0,x1,y0,y1]=bounds(s);s.x+=s.vx;s.y+=s.vy;s.vx*=.92;s.vy*=.92;
+ if(s.x<x0||s.x>x1){s.x=Math.max(x0,Math.min(x1,s.x));s.vx*=-.55}if(s.y<y0||s.y>y1){s.y=Math.max(y0,Math.min(y1,s.y));s.vy*=-.55}s.r+=(s.rest-s.r)*.12;put(s);
+ if(Math.abs(s.vx)+Math.abs(s.vy)>.2||Math.abs(s.rest-s.r)>.1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+const cards=PH.map((n,i)=>{const c=document.createElement('div');c.className='card'+(i%3!==1?' tape':'');c.dataset.cur='DRAG';c.style.setProperty('--tr',(Math.random()*16-8).toFixed(1)+'deg');
+ const im=new Image();im.src=`img/${n}.webp`;im.alt='';im.draggable=false;const cp=document.createElement('span');cp.className='cap';cp.textContent=`AM 2:${String(3+i*2).padStart(2,'0')}`;c.append(im,cp);bd.append(c);
+ const s={c,x:0,y:0,r:0,rest:0,s:1,vx:0,vy:0};
+ c.addEventListener('pointerdown',e=>{if(e.button)return;c.setPointerCapture(e.pointerId);c.classList.remove('fly');c.style.transitionDelay='';c.classList.add('drag','in');c.style.zIndex=++z;s.drag=true;s.s=1.06;
+  const ox=e.clientX-s.x,oy=e.clientY-s.y;let lx=e.clientX,ly=e.clientY,lt=performance.now();s.vx=s.vy=0;
+  const mv=ev=>{const now=performance.now(),dt=Math.max(1,now-lt);s.vx=s.vx*.6+(ev.clientX-lx)/dt*16*.4;s.vy=s.vy*.6+(ev.clientY-ly)/dt*16*.4;lx=ev.clientX;ly=ev.clientY;lt=now;s.x=ev.clientX-ox;s.y=ev.clientY-oy;s.r=s.rest+Math.max(-18,Math.min(18,s.vx*1.2));put(s)};
+  const up=()=>{c.classList.remove('drag');s.drag=false;s.s=1;s.rest=s.rest*.5+s.r*.5;c.removeEventListener('pointermove',mv);c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',up);if(performance.now()-lt>80)s.vx=s.vy=0;fling(s)};
+  c.addEventListener('pointermove',mv);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)});
+ c.addEventListener('dblclick',()=>TB.open(im.src,'2AM PHOTO DUMP · '+cp.textContent,c));return s});
+const layout=fn=>{const W=bd.clientWidth,H=bd.clientHeight;cards.forEach((s,i)=>{const w=s.c.offsetWidth||180,h=s.c.offsetHeight||w*1.3;fn(s,i,W,H,w,h);s.vx=s.vy=0;s.s=1;s.c.classList.add('fly','in');s.c.style.transitionDelay=(still?0:i*28)+'ms';put(s)});
+ clearTimeout(bd._t);bd._t=setTimeout(()=>cards.forEach(s=>{s.c.classList.remove('fly');s.c.style.transitionDelay=''}),1600)};
+const stack=()=>{const W=bd.clientWidth,H=bd.clientHeight;cards.forEach(s=>{const w=s.c.offsetWidth||180;s.x=W/2-w/2;s.y=H/2-w*.65;s.r=s.rest=Math.random()*10-5;s.s=.6;put(s)})};
+const scatter=()=>layout((s,i,W,H,w,h)=>{s.x=Math.random()*(W-w);s.y=Math.random()*Math.max(10,H-h);s.r=s.rest=Math.random()*24-12});
+const tidy=()=>layout((s,i,W,H,w)=>{const cols=Math.max(1,Math.floor((W-12)/(w+12)));s.x=10+(i%cols)*(w+12);s.y=10+Math.floor(i/cols)*(w*1.3+14);s.r=s.rest=0});
+$('#shuffle').onclick=scatter;$('#tidy').onclick=tidy;stack();addEventListener('load',()=>{if(!bseen)stack()});
+new IntersectionObserver(e=>{if(e[0].isIntersecting&&!bseen){bseen=true;TB.booted.then(()=>setTimeout(scatter,150))}},{threshold:.2}).observe(bd);
+addEventListener('resize',()=>cards.forEach(s=>{const [x0,x1,y0,y1]=bounds(s);s.x=Math.max(x0,Math.min(x1,s.x));s.y=Math.max(y0,Math.min(y1,s.y));put(s)}));
+// --- scenes: drag to slide, focused card stays bright, each frame shows how far you've read
+const DT=[['detail_cooldown','XT-26000 · COOL DOWN'],['detail_neofit50k','NEOFIT 50K · COLOR CLASH'],['detail_xs60000','XS-60000 · PRISM POP'],['detail_sonikpod','SONIK POD · SONIK SPEED']];
+const sc=$('#scenes');DT.forEach(([f,c])=>{const fg=document.createElement('figure'),fr=document.createElement('div');fr.className='frame';fr.tabIndex=0;fr.dataset.cur='SCROLL';const im=new Image();im.src=`img/${f}.webp`;im.alt=c+' 상세페이지';im.loading='lazy';im.draggable=false;fr.append(im);
+ const bar=document.createElement('i');bar.className='sbar';bar.append(document.createElement('b'));const hint=document.createElement('span');hint.className='shint small';hint.textContent='SCROLL ↓';hint.setAttribute('aria-hidden','true');
+ const cp=document.createElement('figcaption');cp.className='small';cp.textContent=c;fg.append(fr,bar,hint,cp);sc.append(fg);
+ fr.addEventListener('scroll',()=>{const m=fr.scrollHeight-fr.clientHeight;bar.firstChild.style.height=(m>0?fr.scrollTop/m*100:0)+'%';if(fr.scrollTop>30)hint.style.opacity=0},{passive:true})});
+const figs=[...sc.children],step=()=>figs[0].offsetWidth+18;
+const go=d=>sc.scrollBy({left:d*step(),behavior:'smooth'});$('#sp').onclick=()=>go(-1);$('#sn').onclick=()=>go(1);
+const updS=()=>{const i=Math.min(figs.length-1,Math.round(sc.scrollLeft/step()));$('#scount').textContent=`0${i+1} / 0${figs.length}`;$('#sp').disabled=sc.scrollLeft<4;$('#sn').disabled=sc.scrollLeft>sc.scrollWidth-sc.clientWidth-4};sc.addEventListener('scroll',updS,{passive:true});addEventListener('resize',updS);updS();
+const fio=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('on',e.intersectionRatio>.85)),{root:sc,threshold:[0,.85,1]});figs.forEach(f=>fio.observe(f));
+if(fine){let x0=0,l0=0,dn=false,moved=false;sc.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button)return;dn=true;moved=false;x0=e.clientX;l0=sc.scrollLeft});
+ addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-x0;if(!moved&&Math.abs(dx)>5){moved=true;sc.classList.add('grab')}if(moved)sc.scrollLeft=l0-dx});
+ addEventListener('pointerup',()=>{if(!dn)return;dn=false;if(moved){sc.classList.remove('grab');sc.scrollTo({left:Math.round(sc.scrollLeft/step())*step(),behavior:'smooth'})}})}
+}
+</script>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const TB=window.TB;
+const low=matchMedia('(max-width:700px)').matches||(navigator.hardwareConcurrency||8)<=4;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const mkR=cv=>{const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,low?1.3:1.8));r.toneMapping=THREE.ACESFilmicToneMapping;r.outputColorSpace=THREE.SRGBColorSpace;return r};
+// LED-panel room for reflections (glass and chrome need something bright to mirror)
+const ledEnv=(R,col)=>{const pm=new THREE.PMREMGenerator(R),e=new THREE.Scene();e.background=new THREE.Color(0x030203);
+ const P=(w,h,c,i,p,r)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(...p);if(r)m.rotation.set(...r);e.add(m)};
+ P(10,1.4,col,3,[0,5,-1],[Math.PI/2,0,0]);P(1.4,8,0xffffff,2.4,[-5,1.5,1],[0,Math.PI/2,0]);P(1.4,8,col,2.6,[5,1.5,1],[0,-Math.PI/2,0]);P(9,.7,0xffffff,1.8,[0,1.5,7]);P(14,.3,col,2,[0,-.8,-5]);P(3,3,0xb9c8ff,.9,[-3,4,5],[0,.6,0]);
+ const t=pm.fromScene(e,.02).texture;pm.dispose();return t};
+// her Matter Lab prism-glass settings (transmission eased so the black LED page doesn't show through)
+const GLASS={ior:1.62,roughness:0,envMapIntensity:2.2,transmission:low?0:.42,thickness:.15,clearcoat:1,clearcoatRoughness:0,iridescence:.55,iridescenceIOR:1.3,dispersion:low?0:11};
+// Matter Lab에서 내보낸 GLB를 그대로 불러와요
+const loadModel=(f,loader)=>new Promise((res,rej)=>loader.load(`models/${f}.glb`,g=>res(g.scene),undefined,rej));
+let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+
+// =================== HERO: PICK ONE ===================
+{
+const cv=document.getElementById('gl'),R=mkR(cv),S=new THREE.Scene(),C=new THREE.PerspectiveCamera(32,1,.1,80);
+const camHome=new THREE.Vector3(0,2.6,11.4),look=new THREE.Vector3(0,1.75,0),camGoal=camHome.clone(),lookGoal=look.clone();C.position.copy(camHome);
+S.add(new THREE.HemisphereLight(0xffffff,0x110811,.35));const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(2,6,6);S.add(key);
+const spots=[0,1].map(i=>{const s=new THREE.SpotLight(0xffffff,90,26,.28,.5,1.2);s.position.set(i?5:-5,8,3);S.add(s,s.target);return s});
+// LED dot floor
+const FN=low?900:2200,fp=new Float32Array(FN*3),fc=new Float32Array(FN*3);let k=0;for(let x=-9;x<=9;x+=.36)for(let z=-5;z<=6;z+=.36){if(k>=FN)break;fp.set([x,0,z],k*3);k++}
+const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fp,3));fg.setAttribute('color',new THREE.BufferAttribute(fc,3));fg.setDrawRange(0,k);
+const floorPts=new THREE.Points(fg,new THREE.PointsMaterial({size:.09,vertexColors:true,toneMapped:false,transparent:true}));S.add(floorPts);const FK=k;
+// pedestals in an arc
+const P=[['neofit','NEOFIT 50K','레드와 민트가 부딪히는 투톤. 그레이프·워터멜론 포스터의 모델.','F6'],['xs60k','XS-60000','핑크에서 블루로 번지는 오로라 바디. 스트로베리 포스터의 모델.','F4'],['xt26k','XT-26000','오로라 화면이 가장 밝게 빛나는 Cool Down의 주인공.','F5'],['xpod','X-POD','파스텔 핑크 슬림 바디. 가방 속 체커보드 네일컷의 주인공.',null],['sonik','SONIK POD','팟을 갈아 끼우는 메탈 바디. 블루 라즈 포스터의 모델.','F3'],['xt40k','XT-40000','핑크·퍼플 그라데이션. 네일샵 사진 속 그 기기.',null]];
+const pedM=new THREE.MeshPhysicalMaterial({color:0x0c0c10,metalness:1,roughness:.18,clearcoat:1});
+const items=P.map((p,i)=>{const a=(i-2.5)*.44,home=new THREE.Vector3(Math.sin(a)*4.9,0,-Math.cos(a)*1.9+1.1);const g=new THREE.Group();g.position.copy(home);g.rotation.y=-a*.8;S.add(g);
+ const ped=new THREE.Mesh(new THREE.CylinderGeometry(.62,.7,.42,48),pedM);ped.position.y=.21;g.add(ped);
+ const ringM=new THREE.MeshBasicMaterial({color:0xff4fa8,toneMapped:false,transparent:true});const ring=new THREE.Mesh(new THREE.TorusGeometry(.66,.025,8,64),ringM);ring.rotation.x=Math.PI/2;ring.position.y=.43;g.add(ring);
+ const hold=new THREE.Group();hold.position.y=.44;g.add(hold);return {i,f:p[0],name:p[1],desc:p[2],fl:p[3],g,home,ring,ringM,hold,obj:null,land:0,lift:0,spin:0,rot:-.3}});
+// load
+const loader=new GLTFLoader(),loadEl=document.getElementById('load');let done=0;const t0=performance.now();
+items.forEach(it=>loadModel(it.f,loader).then(m=>{const bx=new THREE.Box3().setFromObject(m),sz=bx.getSize(new THREE.Vector3()),s=1.5/sz.y,c=bx.getCenter(new THREE.Vector3());m.scale.setScalar(s);m.position.set(-c.x*s,-bx.min.y*s,-c.z*s);
+ m.traverse(n=>{if(n.isMesh){Object.assign(n.material,GLASS);n.material.emissiveIntensity=1.4;n.material.needsUpdate=true;n.userData.it=it}});it.obj=m;it.hold.add(m);it.land=performance.now()+it.i*170;
+ done++;TB.prog&&TB.prog();loadEl.textContent=`LOADING ${Math.round(done/6*100)}%`;if(done===6)loadEl.classList.add('done')}).catch(()=>{done++;TB.prog&&TB.prog()}));
+// pick list chips
+const plist=document.getElementById('plist');items.forEach(it=>{const b=document.createElement('button');b.className='chip';b.textContent=`0${it.i+1}`;b.title=it.name;b.setAttribute('aria-label',it.name+' 고르기');b.onclick=()=>pick(it.i);plist.append(b);it.chip=b});
+// hover / pick
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2(),tip=document.getElementById('tip');let hover=null,picked=null,down=null,drag=false,lx=0,rotV=0;
+// stage FX state: pointer glow on the floor, ripple ring on pick, power-on sweep after boot
+const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),ptr=new THREE.Vector3(),rip={t:-99,x:0,z:0};let ptrOn=false,introT=Infinity;
+const setCur=l=>{if(l)cv.dataset.cur=l;else delete cv.dataset.cur};
+const hit=e=>{const r=cv.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,C);ptrOn=!!ray.ray.intersectPlane(floorPlane,ptr);const h=ray.intersectObjects(items.filter(i=>i.obj).map(i=>i.obj),true)[0];if(!h)return null;let o=h.object;while(o&&!o.userData.it)o=o.parent;return o?o.userData.it:null};
+cv.addEventListener('pointermove',e=>{if(drag&&picked){const d=(e.clientX-lx)*.012;picked.rot+=d;rotV=d;lx=e.clientX;return}const h=hit(e);hover=h;cv.style.cursor=h?'pointer':'default';setCur(picked?'SPIN':h?'PICK':null)});
+cv.addEventListener('pointerleave',()=>{hover=null;ptrOn=false;setCur(null)});
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(picked){drag=true;rotV=0;lx=e.clientX;cv.setPointerCapture(e.pointerId)}});
+cv.addEventListener('pointerup',e=>{drag=false;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const h=hit(e);if(h&&h!==picked)pick(h.i)});
+const panel=document.getElementById('picked'),pn=document.getElementById('pname'),flash=document.querySelector('.s1 .flash');
+// after boot: replay the drop-in for models that are already loaded (ones that load later drop in on their own)
+TB.booted.then(()=>{try{introT=clk.elapsedTime;if(!still)C.position.set(0,7,20);items.forEach(it=>{if(it.obj)it.land=performance.now()+350+it.i*160})}catch(e){console.error(e)}});
+let warmed=false;
+function pick(i){const it=items[i];picked=it;it.spin=Math.PI*2;rotV=0;pn.__d.set(it.name);pn.setAttribute('aria-label',it.name);TB.type(document.getElementById('pdesc'),it.desc);TB.say(`${it.name} 골랐어요. ${it.desc}`);panel.classList.remove('off');
+ rip.t=clk.elapsedTime;rip.x=stagePos.x;rip.z=stagePos.z;setCur('SPIN');
+ if(!still){flash.animate([{opacity:.55},{opacity:0}],{duration:700,easing:'ease-out'});const v=new THREE.Vector3(stagePos.x,1.4,stagePos.z).project(C),r=cv.getBoundingClientRect();TB.burst(r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height,{n:44,v:7,g:.1})}
+ const pb=document.getElementById('pposter');pb.hidden=!it.fl;pb.onclick=()=>{const f=TB.FL.find(x=>x[0]===it.fl);TB.open(`img/poster_${f[0]}.webp`,f[1])};
+ items.forEach(x=>x.chip.setAttribute('aria-pressed',x===it));camGoal.set(it.home.x*.2+.9,2.2,8.2);lookGoal.set(.9,1.5,2.2);document.querySelector('.s1 .ov').style.opacity=.15}
+document.getElementById('again').onclick=()=>{picked=null;setCur(null);panel.classList.add('off');items.forEach(x=>x.chip.setAttribute('aria-pressed',false));camGoal.copy(camHome);lookGoal.set(0,1.75,0);document.querySelector('.s1 .ov').style.opacity=1};
+// modes
+let led=new THREE.Color('#ff4fa8'),lightsK=1;
+const applyMode=m=>{led=new THREE.Color(css('--led')||'#ff4fa8');S.environment=ledEnv(R,led);items.forEach(it=>it.ringM.color.copy(led));spots[0].color.copy(led);lightsK=m==='off'?.25:1;R.toneMappingExposure=m==='off'?.7:1.1};
+const prev=TB.onMode;TB.onMode=m=>{prev&&prev(m);setTimeout(()=>applyMode(m),30)};applyMode(document.documentElement.dataset.mode||'pink');
+// sizing / loop
+const rs=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;R.setSize(w,h,false);C.aspect=w/h;C.fov=w/h<.9?52:32;C.updateProjectionMatrix()};new ResizeObserver(rs).observe(cv);rs();
+let vis=true;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(cv);const clk=new THREE.Clock(),tmp=new THREE.Vector3(),white=new THREE.Color(1,1,1),dim=new THREE.Color();
+const target=new THREE.Vector3(),stagePos=new THREE.Vector3(-.4,0,2.4);
+R.setAnimationLoop(()=>{const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime,now=performance.now();if(!vis)return;
+ // while the boot screen covers the stage, don't render glass every frame (it starves the boot animation on slower GPUs); just compile shaders once
+ if(!TB.isBooted){if(!warmed&&done===6){warmed=true;try{R.compile(S,C)}catch(e){}}return}
+ // show lights sweep
+ spots.forEach((s,i)=>{s.target.position.set(Math.sin(t*.6+i*2.4)*4,0,Math.cos(t*.5+i)*1.5+1);s.intensity=90*lightsK});key.intensity=1.1*lightsK;
+ items.forEach(it=>{if(!it.obj)return;
+  // drop-in intro with a bounce
+  const u=Math.min(1,Math.max(0,(now-it.land)/700));const drop=still?0:(u<1?(1-u)*(1-u)*6-Math.sin(u*Math.PI)*.0:0);const bounce=still?0:Math.max(0,Math.sin(Math.min(1,(now-it.land-700)/350)*Math.PI))*.18*(now>it.land+700&&now<it.land+1050?1:0);
+  const isH=it===hover&&!picked,isP=it===picked,others=picked&&!isP;
+  it.lift+=((isH?.35:isP?.25:0)-it.lift)*.12;it.hold.position.y=.44+drop+bounce+it.lift+(still?0:Math.sin(t*1.3+it.i)*.04);
+  target.copy(isP?stagePos:it.home);it.g.position.lerp(target,.08);
+  const sc=isP?1.55:others?.82:1;it.g.scale.lerp(tmp.set(sc,sc,sc),.1);
+  if(isP)it.g.rotation.y+=(0-it.g.rotation.y)*.1;else it.g.rotation.y+=((-(it.i-2.5)*.44*.8)-it.g.rotation.y)*.1;
+  if(it.spin>0){const s=Math.min(it.spin,dt*7);it.spin-=s;it.rot+=s}it.rot+=still?0:dt*(isH?1.6:isP&&!drag?.35:.3);if(isP&&!drag&&!still){it.rot+=rotV;rotV*=.94}it.obj.rotation.y=it.rot;
+  it.ringM.opacity=others?.25:1;const rk=isH||isP?1.35:1;it.ring.scale.lerp(tmp.set(rk,rk,rk),.15);
+  if(u>=1&&now<it.land+900)it.ring.scale.setScalar(1+(1-(now-it.land-700)/200)*.6)});
+ // floor dots light up around the hovered / picked pedestal and pulse with the music of nothing
+ const focus=(picked||hover);const fx=focus?focus.g.position.x:999,fz=focus?focus.g.position.z:999;
+ const rt=t-rip.t,ir=(t-introT)*6;
+ for(let j=0;j<FK;j++){const x=fp[j*3],z=fp[j*3+2];const d=Math.hypot(x-fx,z-fz);const wave=still?0:(Math.sin(x*.9+t*2.2)*.5+.5)*.12;let b=.08+wave+(d<2.2?(1-d/2.2)*.9:0);
+  if(ptrOn&&!picked){const dp=Math.hypot(x-ptr.x,z-ptr.z);if(dp<1.4)b+=(1-dp/1.4)*.5}
+  if(rt<2.4){const w=Math.abs(Math.hypot(x-rip.x,z-rip.z)-rt*5.5);if(w<.55)b+=(1-w/.55)*1.2*(1-rt/2.4)}
+  if(!still){const d0=Math.hypot(x,z*1.6);if(d0>ir)b=0;else if(ir-d0<.8)b+=(1-(ir-d0)/.8)*1.3}
+  dim.copy(led).multiplyScalar(b*lightsK+.03);fc.set([dim.r,dim.g,dim.b],j*3)}fg.attributes.color.needsUpdate=true;
+ // tooltip
+ if(hover&&!picked&&hover.obj){tmp.set(0,2.1,0);hover.g.localToWorld(tmp);tmp.project(C);tip.style.left=((tmp.x+1)/2*cv.clientWidth)+'px';tip.style.top=((1-tmp.y)/2*cv.clientHeight)+'px';tip.textContent=hover.name+' ♥';tip.style.opacity=1}else tip.style.opacity=0;
+ C.position.lerp(tmp.copy(camGoal).add(new THREE.Vector3(mx*.8,-my*.4,0)),.05);look.lerp(lookGoal,.06);C.lookAt(look);
+ R.render(S,C)});
+}
+
+// =================== FLAVOR DROP: 3D machine ===================
+{
+const gc=document.getElementById('gmc'),GR=mkR(gc),GS=new THREE.Scene(),GC=new THREE.PerspectiveCamera(30,4/5,.1,50);GC.position.set(0,1.0,9.6);
+const shell=new THREE.MeshPhysicalMaterial({color:css('--led'),roughness:.16,metalness:.7,clearcoat:1,clearcoatRoughness:.04,iridescence:.4,iridescenceIOR:1.3,envMapIntensity:1.5});
+const dark=new THREE.MeshPhysicalMaterial({color:0x0b0b10,roughness:.3,metalness:.4,clearcoat:.8});
+const chrome=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,metalness:1,envMapIntensity:1.7});
+const domeM=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0,metalness:0,transparent:true,opacity:.16,iridescence:.6,iridescenceIOR:1.3,clearcoat:1,envMapIntensity:2.4,depthWrite:false,side:THREE.DoubleSide});
+const mach=new THREE.Group();GS.add(mach);
+const add=(g,m,p,r)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);if(r)o.rotation.set(...r);mach.add(o);return o};
+add(new THREE.CylinderGeometry(1.05,1.25,1.7,64),shell,[0,-.15,0]);add(new THREE.CylinderGeometry(1.3,1.38,.22,64),dark,[0,-1.08,0]);
+add(new THREE.TorusGeometry(1.08,.08,16,96),chrome,[0,.72,0],[Math.PI/2,0,0]);const dome=add(new THREE.SphereGeometry(1.1,64,48,0,Math.PI*2,0,Math.PI*.62),domeM,[0,1.13,0]);dome.renderOrder=2;
+add(new THREE.SphereGeometry(.2,32,16),chrome,[0,2.26,0]);const plate=add(new THREE.CylinderGeometry(.42,.42,.08,48),chrome,[0,.12,1.12],[Math.PI/2,0,0]);
+const knob=new THREE.Group();knob.position.set(0,.12,1.2);mach.add(knob);const kb=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.16,48),shell);kb.rotation.x=Math.PI/2;knob.add(kb);const kh=new THREE.Mesh(new THREE.BoxGeometry(.5,.09,.14),chrome);kh.position.z=.12;knob.add(kh);
+add(new THREE.BoxGeometry(.62,.42,.3),dark,[0,-.6,1.08]);add(new THREE.CylinderGeometry(.42,.36,.12,40,1,true),chrome,[0,-.9,1.4]);
+GS.add(new THREE.HemisphereLight(0xffffff,0x222222,.7));const gk=new THREE.DirectionalLight(0xffffff,1.6);gk.position.set(3,5,4);GS.add(gk);const glow=new THREE.PointLight(css('--led'),16,6);glow.position.set(0,1.3,1.8);GS.add(glow);
+const pearl=new THREE.MeshPhysicalMaterial({color:0xfff6fb,roughness:.12,iridescence:.8,iridescenceIOR:1.3,clearcoat:1,envMapIntensity:1.6});
+const mkCap=col=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.SphereGeometry(.17,32,24),new THREE.MeshPhysicalMaterial({color:col,roughness:.18,clearcoat:1,envMapIntensity:1.3})));
+ g.add(new THREE.Mesh(new THREE.SphereGeometry(.175,32,16,0,Math.PI*2,0,Math.PI/2),pearl));const b=new THREE.Mesh(new THREE.TorusGeometry(.176,.01,8,48),chrome);b.rotation.x=Math.PI/2;g.add(b);return g};
+const caps=[];for(let n=0;n<30;n++){const c=mkCap(TB.FL[n%6][2]);let p;do{p=new THREE.Vector3((Math.random()*2-1)*.78,Math.random()*.8,(Math.random()*2-1)*.78)}while(Math.hypot(p.x,p.z)>.8-p.y*.35);
+ c.position.set(p.x,1.0+p.y*.95,p.z);c.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);c.userData.home=c.position.clone();mach.add(c);caps.push(c)}
+let turn=0,shake=0,falling=null,trayCap=null,pop=0,boost=0;
+TB.onSpin=f=>{turn=Math.PI*2;shake=1;if(trayCap){mach.remove(trayCap);trayCap=null}const c=mkCap(f[2]);c.position.set(0,-.6,1.05);c.userData.t=-.5;mach.add(c);falling=c};
+TB.onOpen=()=>{pop=1};
+const gray=new THREE.Raycaster(),gp=new THREE.Vector2();let gd=null,gdrag=false,glx=0,yaw=0;
+gc.addEventListener('pointerdown',e=>{gd=[e.clientX,e.clientY];gdrag=true;glx=e.clientX;gc.setPointerCapture(e.pointerId)});
+// cursor label tells you what the spot under it does: PULL the knob, OPEN the capsule, DRAG to turn
+gc.addEventListener('pointermove',e=>{if(gdrag){yaw+=(e.clientX-glx)*.01;glx=e.clientX;return}const r=gc.getBoundingClientRect();gp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);gray.setFromCamera(gp,GC);
+ gc.dataset.cur=trayCap&&gray.intersectObject(trayCap,true).length?'OPEN':gray.intersectObjects([kb,kh,plate],true).length?'PULL':'DRAG';TB.recur&&TB.recur()});
+gc.addEventListener('pointerup',e=>{gdrag=false;if(!gd||Math.hypot(e.clientX-gd[0],e.clientY-gd[1])>6)return;const r=gc.getBoundingClientRect();gp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);gray.setFromCamera(gp,GC);
+ if(trayCap&&gray.intersectObject(trayCap,true).length){TB.openCapsule();return}if(gray.intersectObjects([kb,kh,plate],true).length)TB.pull()});
+const applyG=()=>{GS.environment=ledEnv(GR,new THREE.Color(css('--led')));shell.color.set(css('--led'));glow.color.set(css('--led'))};
+const prevG=TB.onMode;TB.onMode=m=>{prevG&&prevG(m);setTimeout(applyG,40)};applyG();
+const grs=()=>{const w=gc.clientWidth,h=gc.clientHeight;if(!w)return;GR.setSize(w,h,false);GC.aspect=w/h;GC.updateProjectionMatrix()};new ResizeObserver(grs).observe(gc);grs();
+let gvis=false;new IntersectionObserver(e=>gvis=e[0].isIntersecting).observe(gc);const gclk=new THREE.Clock();
+GR.setAnimationLoop(()=>{const dt=Math.min(gclk.getDelta(),.05),t=gclk.elapsedTime;if(!gvis)return;
+ if(turn>0){const s=Math.min(turn,dt*7);turn-=s;knob.rotation.z-=s}shake=Math.max(0,shake-dt*1.1);
+ caps.forEach((c,i)=>{const h=c.userData.home;c.position.y=h.y+Math.sin(t*14+i)*.06*shake+(still?0:Math.sin(t*1.3+i)*.008);c.position.x=h.x+Math.cos(t*12+i*2)*.05*shake});
+ if(falling){const c=falling;c.userData.t+=dt*1.8;const k=Math.max(0,Math.min(c.userData.t,1));c.visible=c.userData.t>0;c.position.set(0,-.6-.22*k+Math.abs(Math.sin(k*Math.PI*2.5))*.16*(1-k),1.05+.42*k);c.rotation.x+=dt*9*(1-k);if(c.userData.t>=1){trayCap=c;falling=null;boost=1}}
+ boost*=.92;glow.intensity=16+boost*70+(trayCap&&!still?Math.sin(t*5)*4+4:0);
+ if(trayCap){trayCap.rotation.y+=still?0:dt*1.2;const s=1+Math.sin(t*5)*.06;if(pop>0){pop-=dt*2.5;const k=Math.max(pop,0);trayCap.scale.setScalar(1+(1-k)*1.6);if(pop<=0){mach.remove(trayCap);trayCap=null}}else trayCap.scale.setScalar(s)}
+ if(!gdrag)yaw+=(Math.sin(t*.3)*.12-yaw)*.02;mach.rotation.y=yaw;GC.lookAt(0,.6,0);GR.render(GS,GC)});
+}
+</script>
+</body>
+</html>
