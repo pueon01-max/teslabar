@@ -329,7 +329,7 @@ html.fine,html.fine *{cursor:none!important}
  .picked{left:12px;right:12px;width:auto;top:auto;bottom:calc(122px + env(safe-area-inset-bottom));padding:14px 16px;border-radius:16px}
  .picked p{margin:6px 0 10px;font-size:14px;min-height:2.6em}
  .picked .chip{flex:1;min-height:46px}
- .s1.pick .ov{opacity:0!important}
+ .s1.pick .ov,.s1.pick .s-top{opacity:0!important;transition:opacity .4s}
  /* 02 flavor drop: title → machine → reel → collection */
  .drop{display:flex;flex-direction:column;align-items:stretch;gap:16px}
  .dl{display:contents}
@@ -565,7 +565,7 @@ let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e
 // =================== HERO: PICK ONE ===================
 {
 const cv=document.getElementById('gl'),R=mkR(cv),S=new THREE.Scene(),C=new THREE.PerspectiveCamera(32,1,.1,80);
-const camHome=new THREE.Vector3(0,2.6,11.4),lookHome=new THREE.Vector3(0,1.75,0),look=lookHome.clone(),camGoal=camHome.clone(),lookGoal=look.clone();let portrait=false;C.position.copy(camHome);
+const camHome=new THREE.Vector3(0,2.6,11.4),lookHome=new THREE.Vector3(0,1.75,0),look=lookHome.clone(),camGoal=camHome.clone(),lookGoal=look.clone();let portrait=false,vOff=0,vGoal=0;C.position.copy(camHome);
 S.add(new THREE.HemisphereLight(0xffffff,0x110811,.35));const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(2,6,6);S.add(key);
 const spots=[0,1].map(i=>{const s=new THREE.SpotLight(0xffffff,90,26,.28,.5,1.2);s.position.set(i?5:-5,8,3);S.add(s,s.target);return s});
 // LED dot floor
@@ -579,14 +579,20 @@ const items=P.map((p,i)=>{const a=(i-2.5)*.44,home=new THREE.Vector3(Math.sin(a)
  const ped=new THREE.Mesh(new THREE.CylinderGeometry(.62,.7,.42,48),pedM);ped.position.y=.21;g.add(ped);
  const ringM=new THREE.MeshBasicMaterial({color:0xff4fa8,toneMapped:false,transparent:true});const ring=new THREE.Mesh(new THREE.TorusGeometry(.66,.025,8,64),ringM);ring.rotation.x=Math.PI/2;ring.position.y=.43;g.add(ring);
  const hold=new THREE.Group();hold.position.y=.44;g.add(hold);return {i,f:p[0],name:p[1],desc:p[2],fl:p[3],g,home,ring,ringM,hold,ped,obj:null,land:0,lift:0,spin:0,rot:-.3,base:.42,rest:-a*.8}});
-// 세로 화면(휴대폰): 아치형 배치 대신 면세점 진열대처럼 2단 — 뒷줄은 높은 받침대, 앞줄은 낮은 받침대
-const stagePos=new THREE.Vector3(-.4,0,2.4);
+// 세로 화면(휴대폰): 여섯 개가 무지개처럼 반원으로 펼쳐져요. 떠 있는 원판 위에 하나씩, 가운데가 가장 높게
+const stagePos=new THREE.Vector3(-.4,0,2.4),fanO=new THREE.Vector3(0,1.2,-.4);
+// 화면에서 실제로 비어 있는 세로 구간(topPx~botPx)에 월드 영역(가로 w × 세로 hgt, 중심 c)이 꽉 차도록 카메라를 맞춰요
+const fit=(c,wW,wH,topPx,botPx,elev,k)=>{const h=cv.clientHeight,W=cv.clientWidth,H=Math.max(120,botPx-topPx),t=Math.tan(C.fov*Math.PI/360);
+ const d=Math.min(30,Math.max(5,Math.max(wH*h/(H*k*2*t),wW/(k*2*t*W/h))));camGoal.set(c.x,c.y+Math.sin(elev)*d,c.z+Math.cos(elev)*d);lookGoal.copy(c);vGoal=h/2-(topPx+botPx)/2};
+const relY=(el,side)=>el.getBoundingClientRect()[side]-cv.getBoundingClientRect().top;
+const homeCam=()=>{if(!portrait){camGoal.copy(camHome);lookGoal.copy(lookHome);vGoal=0;return}
+ fit(new THREE.Vector3(0,3.3,-.3),5.1,4.7,relY(document.querySelector('.s1 .ov'),'bottom')+4,relY(document.querySelector('.dock'),'top')-8,.12,.94)};
 const layoutP=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const p=w/h<.9;if(p===portrait&&items[0].laid)return;portrait=p;
- items.forEach(it=>{it.laid=1;if(p){const back=it.i<3,col=it.i%3;it.home.set((col-1)*2.05,0,back?-1.1:1.35);it.base=back?1.55:.42;it.rest=-(col-1)*.22}
-  else{const a=(it.i-2.5)*.44;it.home.set(Math.sin(a)*4.9,0,-Math.cos(a)*1.9+1.1);it.base=.42;it.rest=-a*.8}
-  it.ped.scale.y=it.base/.42;it.ped.position.y=it.base/2;it.ring.position.y=it.base+.01;if(!it.obj)it.g.position.copy(it.home)});
- if(p){camHome.set(0,5.4,14.6);lookHome.set(0,2.05,.2);stagePos.set(0,0,2.6)}else{camHome.set(0,2.6,11.4);lookHome.set(0,1.75,0);stagePos.set(-.4,0,2.4)}
- if(picked)setPickCam(picked);else{camGoal.copy(camHome);lookGoal.copy(lookHome)}};
+ items.forEach(it=>{it.laid=1;if(p){const a=(168-it.i*31.2)*Math.PI/180;it.home.set(Math.cos(a)*2.15,.3+Math.sin(a)*3.7,-Math.sin(a)*.9);it.homeBase=.12;it.rest=-Math.cos(a)*.55;if(!it.obj)it.g.position.copy(fanO)}
+  else{const a=(it.i-2.5)*.44;it.home.set(Math.sin(a)*4.9,0,-Math.cos(a)*1.9+1.1);it.homeBase=.42;it.rest=-a*.8;if(!it.obj)it.g.position.copy(it.home)}
+  it.base=it.homeBase});
+ if(p){stagePos.set(0,0,2.8)}else{camHome.set(0,2.6,11.4);lookHome.set(0,1.75,0);stagePos.set(-.4,0,2.4)}
+ if(picked)setPickCam(picked);else homeCam()};
 // load
 const loader=new GLTFLoader(),loadEl=document.getElementById('load');let done=0;const t0=performance.now();
 items.forEach(it=>loadModel(it.f,loader).then(m=>{const bx=new THREE.Box3().setFromObject(m),sz=bx.getSize(new THREE.Vector3()),s=1.5/sz.y,c=bx.getCenter(new THREE.Vector3());m.scale.setScalar(s);m.position.set(-c.x*s,-bx.min.y*s,-c.z*s);
@@ -604,22 +610,22 @@ cv.addEventListener('pointermove',e=>{if(drag&&picked){const d=(e.clientX-lx)*.0
 cv.addEventListener('pointerleave',()=>{hover=null;ptrOn=false;setCur(null)});
 cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(picked){drag=true;rotV=0;lx=e.clientX;cv.setPointerCapture(e.pointerId)}});
 cv.addEventListener('pointerup',e=>{drag=false;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const h=hit(e);if(h&&h!==picked)pick(h.i)});
-const s1el=document.getElementById('s1'),setPickCam=it=>{if(portrait){camGoal.set(0,3.4,12.6);lookGoal.set(0,1.3,2.6)}else{camGoal.set(it.home.x*.2+.9,2.2,8.2);lookGoal.set(.9,1.5,2.2)}},panel=document.getElementById('picked'),pn=document.getElementById('pname'),flash=document.querySelector('.s1 .flash');
+const s1el=document.getElementById('s1'),setPickCam=it=>{if(portrait){fit(new THREE.Vector3(stagePos.x,2.35,stagePos.z),2.4,3.1,document.querySelector('.top').getBoundingClientRect().bottom-cv.getBoundingClientRect().top+6,relY(panel,'top')-10,.2,.8)}else{camGoal.set(it.home.x*.2+.9,2.2,8.2);lookGoal.set(.9,1.5,2.2)}},panel=document.getElementById('picked'),pn=document.getElementById('pname'),flash=document.querySelector('.s1 .flash');
 // after boot: replay the drop-in for models that are already loaded (ones that load later drop in on their own)
-TB.booted.then(()=>{try{introT=clk.elapsedTime;if(!still)C.position.set(0,portrait?9:7,portrait?24:20);items.forEach(it=>{if(it.obj)it.land=performance.now()+350+it.i*160})}catch(e){console.error(e)}});
+TB.booted.then(()=>{try{introT=clk.elapsedTime;if(!still)C.position.set(0,portrait?9:7,portrait?24:20);items.forEach(it=>{if(it.obj)it.land=performance.now()+350+it.i*160;if(portrait&&!still)it.g.position.copy(fanO)});homeCam()}catch(e){console.error(e)}});
 let warmed=false;
 function pick(i){const it=items[i];picked=it;it.spin=Math.PI*2;rotV=0;pn.__d.set(it.name);pn.setAttribute('aria-label',it.name);TB.type(document.getElementById('pdesc'),it.desc);TB.say(`${it.name} 골랐어요. ${it.desc}`);panel.classList.remove('off');
  rip.t=clk.elapsedTime;rip.x=stagePos.x;rip.z=stagePos.z;setCur('SPIN');
  if(!still){flash.animate([{opacity:.55},{opacity:0}],{duration:700,easing:'ease-out'});const v=new THREE.Vector3(stagePos.x,1.4,stagePos.z).project(C),r=cv.getBoundingClientRect();TB.burst(r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height,{n:44,v:7,g:.1})}
  const pb=document.getElementById('pposter');pb.hidden=!it.fl;pb.onclick=()=>{const f=TB.FL.find(x=>x[0]===it.fl);TB.open(`img/poster_${f[0]}.webp`,f[1])};
  items.forEach(x=>x.chip.setAttribute('aria-pressed',x===it));setPickCam(it);s1el.classList.add('pick');document.querySelector('.s1 .ov').style.opacity=.15}
-document.getElementById('again').onclick=()=>{picked=null;setCur(null);panel.classList.add('off');items.forEach(x=>x.chip.setAttribute('aria-pressed',false));s1el.classList.remove('pick');camGoal.copy(camHome);lookGoal.copy(lookHome);document.querySelector('.s1 .ov').style.opacity=1};
+document.getElementById('again').onclick=()=>{picked=null;setCur(null);panel.classList.add('off');items.forEach(x=>x.chip.setAttribute('aria-pressed',false));s1el.classList.remove('pick');homeCam();document.querySelector('.s1 .ov').style.opacity=1};
 // modes
 let led=new THREE.Color('#ff4fa8'),lightsK=1;
 const applyMode=m=>{led=new THREE.Color(css('--led')||'#ff4fa8');S.environment=ledEnv(R,led);items.forEach(it=>it.ringM.color.copy(led));spots[0].color.copy(led);lightsK=m==='off'?.25:1;R.toneMappingExposure=m==='off'?.7:1.1};
 const prev=TB.onMode;TB.onMode=m=>{prev&&prev(m);setTimeout(()=>applyMode(m),30)};applyMode(document.documentElement.dataset.mode||'pink');
 // sizing / loop
-const rs=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;R.setSize(w,h,false);C.aspect=w/h;C.fov=w/h<.9?44:32;C.updateProjectionMatrix();layoutP()};new ResizeObserver(rs).observe(cv);rs();
+const rs=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;R.setSize(w,h,false);C.aspect=w/h;C.fov=w/h<.9?44:32;C.updateProjectionMatrix();layoutP();if(portrait)setTimeout(()=>picked?setPickCam(picked):homeCam(),60)};new ResizeObserver(rs).observe(cv);rs();
 let vis=true;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(cv);const clk=new THREE.Clock(),tmp=new THREE.Vector3(),white=new THREE.Color(1,1,1),dim=new THREE.Color();
 const target=new THREE.Vector3(),gov=governor(R);
 R.setAnimationLoop(()=>{const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime,now=performance.now();if(!vis)return;if(TB.isBooted)gov(dt);
@@ -630,9 +636,9 @@ R.setAnimationLoop(()=>{const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime,
  items.forEach(it=>{if(!it.obj)return;
   // drop-in intro with a bounce
   const u=Math.min(1,Math.max(0,(now-it.land)/700));const drop=still?0:(u<1?(1-u)*(1-u)*6-Math.sin(u*Math.PI)*.0:0);const bounce=still?0:Math.max(0,Math.sin(Math.min(1,(now-it.land-700)/350)*Math.PI))*.18*(now>it.land+700&&now<it.land+1050?1:0);
-  const isH=it===hover&&!picked,isP=it===picked,others=picked&&!isP;
+  const isH=it===hover&&!picked,isP=it===picked,others=picked&&!isP;it.base+=((isP?.42:it.homeBase)-it.base)*.12;it.ped.scale.y=it.base/.42;it.ped.position.y=it.base/2;it.ring.position.y=it.base+.01;
   it.lift+=((isH?.35:isP?.25:0)-it.lift)*.12;it.hold.position.y=it.base+.02+drop+bounce+it.lift+(still?0:Math.sin(t*1.3+it.i)*.04);
-  target.copy(isP?stagePos:it.home);if(others&&portrait)target.z-=1.4;it.g.position.lerp(target,.08);
+  target.copy(isP?stagePos:it.home);if(others&&portrait){target.z-=1.6;target.y+=.4}it.g.position.lerp(target,.08);
   const sc=isP?(portrait?1.6:1.55):others?(portrait?.7:.82):1;it.g.scale.lerp(tmp.set(sc,sc,sc),.1);
   if(isP)it.g.rotation.y+=(0-it.g.rotation.y)*.1;else it.g.rotation.y+=(it.rest-it.g.rotation.y)*.1;
   if(it.spin>0){const s=Math.min(it.spin,dt*7);it.spin-=s;it.rot+=s}it.rot+=still?0:dt*(isH?1.6:isP&&!drag?.35:.3);if(isP&&!drag&&!still){it.rot+=rotV;rotV*=.94}it.obj.rotation.y=it.rot;
@@ -648,7 +654,7 @@ R.setAnimationLoop(()=>{const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime,
   dim.copy(led).multiplyScalar(b*lightsK+.03);fc.set([dim.r,dim.g,dim.b],j*3)}fg.attributes.color.needsUpdate=true;
  // tooltip
  if(hover&&!picked&&hover.obj){tmp.set(0,2.1,0);hover.g.localToWorld(tmp);tmp.project(C);tip.style.left=((tmp.x+1)/2*cv.clientWidth)+'px';tip.style.top=((1-tmp.y)/2*cv.clientHeight)+'px';tip.textContent=hover.name+' ♥';tip.style.opacity=1}else tip.style.opacity=0;
- C.position.lerp(tmp.copy(camGoal).add(new THREE.Vector3(mx*.8,-my*.4,0)),.05);look.lerp(lookGoal,.06);C.lookAt(look);
+ C.position.lerp(tmp.copy(camGoal).add(new THREE.Vector3(mx*.8,-my*.4,0)),.05);look.lerp(lookGoal,.06);C.lookAt(look);vOff+=(vGoal-vOff)*.06;if(Math.abs(vOff)>.5){const w=cv.clientWidth,h=cv.clientHeight;C.setViewOffset(w,h,0,vOff,w,h)}else if(C.view&&C.view.enabled)C.clearViewOffset();
  R.render(S,C)});
 }
 
