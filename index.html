@@ -2,9 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050307">
 <title>Tesla Bar LED Board</title>
-<meta name="claude:search" content="화면 전체가 LED 도트 전광판처럼 만들어진 가상의 테슬라 바 브랜드 웹사이트입니다. 크롬 재질 3D 제품을 무대 위에서 돌려 보고, 전광판 슬롯으로 맛을 뽑고, 네일과 기기를 맞춰 보고, 사진을 흩뿌린 보드와 상세페이지를 넘겨 봅니다. Y2K 걸코어 감성의 도트 타이포 인터랙티브 쇼룸이며 면접용 가상 제안입니다.">
+<meta name="claude:search" content="화면 전체가 LED 도트 전광판처럼 만들어진 가상의 테슬라 바 브랜드 웹사이트입니다. 프리즘 글라스 3D 제품을 무대 위에서 돌려 보고, 전광판 슬롯으로 맛을 뽑고, 네일과 기기를 맞춰 보고, 사진을 흩뿌린 보드와 상세페이지를 넘겨 봅니다. Y2K 걸코어 감성의 도트 타이포 인터랙티브 쇼룸이며 면접용 가상 제안입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -29,9 +30,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--led);outline-offset
 .chip{min-height:44px;padding:0 18px;border:2px solid var(--led);border-radius:999px;font-family:DotGothic16,monospace;color:var(--led);background:#0008;box-shadow:0 0 14px color-mix(in srgb,var(--led) 40%,transparent)}
 .chip{position:relative;overflow:hidden;isolation:isolate;transition:transform .3s cubic-bezier(.2,.9,.3,1.3),color .25s,box-shadow .25s,opacity .25s,scale .15s}
 .chip::before{content:"";position:absolute;inset:-2px;z-index:-1;background:radial-gradient(circle,#0003 1px,transparent 1.5px) 0 0/4px 4px,var(--led);transform:translateY(105%);transition:transform .35s cubic-bezier(.7,0,.2,1)}
-.chip:hover:not(:disabled),.chip[aria-pressed=true]{color:#000}
-.chip:hover:not(:disabled)::before,.chip[aria-pressed=true]::before{transform:none}
-.chip:hover:not(:disabled){box-shadow:0 0 26px color-mix(in srgb,var(--led) 70%,transparent)}
+.chip[aria-pressed=true]{color:#000}
+.chip[aria-pressed=true]::before{transform:none}
+@media(hover:hover){.chip:hover:not(:disabled){color:#000}.chip:hover:not(:disabled)::before{transform:none}.chip:hover:not(:disabled){box-shadow:0 0 26px color-mix(in srgb,var(--led) 70%,transparent)}}
+button,a,canvas{-webkit-tap-highlight-color:transparent}
 .chip:active:not(:disabled){scale:.94}
 .chip:disabled{opacity:.35;cursor:not-allowed}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -143,7 +145,7 @@ html.fine,html.fine *{cursor:none!important}
 <canvas id="gl" aria-label="LED 무대 위 받침대 여섯 개에 프리즘 글라스 테슬라 바가 놓여 있어요. 마우스를 올리면 떠오르고, 누르면 골라져요."></canvas>
 <div class="strip s-top"><canvas class="dot marq" data-text="TESLA BAR ♥ PICK ONE ♥ PRISM GLASS EDITION ♥ " aria-hidden="true"></canvas></div>
 <div class="ov"><canvas class="dot" data-text="PICK ONE!" data-max="13" role="img" aria-label="PICK ONE!"></canvas>
-<p class="lede" style="margin-top:14px">여섯 개 중 딱 하나만. 마음에 드는 기기에 마우스를 올려 보고, 눌러서 골라 보세요.</p></div>
+<p class="lede" id="hlede" style="margin-top:14px">여섯 개 중 딱 하나만. 마음에 드는 기기에 마우스를 올려 보고, 눌러서 골라 보세요.</p></div>
 <div class="tip" id="tip"></div>
 <div class="flash" aria-hidden="true"></div>
 <div class="picked off" id="picked"><div class="small">YOU PICKED ♥</div><canvas class="dot" id="pname" data-text="XT-26000" data-max="9" role="img" aria-label="XT-26000"></canvas><p id="pdesc"></p>
@@ -163,7 +165,7 @@ html.fine,html.fine *{cursor:none!important}
 .coll button{position:relative;aspect-ratio:4/5;border:2px dashed var(--line);border-radius:8px;overflow:hidden;padding:0;background:#0008;transition:transform .3s cubic-bezier(.2,.9,.3,1.4)}
 .coll button::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:20px DotGothic16,monospace;color:var(--line)}
 .coll button.got::after{content:none}
-.coll button.got:hover{transform:translateY(-4px) rotate(-3deg)}
+@media(hover:hover){.coll button.got:hover{transform:translateY(-4px) rotate(-3deg)}}
 .coll button.pop{animation:pop .6s cubic-bezier(.3,1.8,.5,1)}
 @keyframes pop{0%{scale:.5}}
 .reel .win{position:relative}
@@ -183,7 +185,7 @@ html.fine,html.fine *{cursor:none!important}
 </style>
 <section class="slide" id="s2" aria-label="02 플레이버 드롭 — 3D 뽑기 기계">
 <div class="drop">
-<div><canvas class="dot" data-text="FLAVOR|DROP!" data-max="13" role="img" aria-label="FLAVOR DROP!"></canvas>
+<div class="dl"><canvas class="dot" data-text="FLAVOR|DROP!" data-max="13" role="img" aria-label="FLAVOR DROP!"></canvas>
 <div class="reel" style="margin-top:20px"><div class="win"><canvas class="dot" id="reel" data-text="PULL!" data-max="14" data-raster="1" role="img" aria-label="뽑기 창"></canvas></div>
 <div class="lever"><button class="chip" id="pull">PULL ▼</button><button class="chip" id="openCap" disabled>캡슐 열기</button><span class="small" id="got">0 / 6</span></div></div>
 <div class="coll" id="coll" aria-label="모은 맛 포스터"></div>
@@ -213,14 +215,12 @@ html.fine,html.fine *{cursor:none!important}
 .screen .ntag{bottom:14px}
 .nail{position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.2,.9,.3,1.5),border-color .25s,box-shadow .25s}
 .nail::after{content:"";position:absolute;inset:-30%;background:linear-gradient(115deg,transparent 42%,#fffa 50%,transparent 58%);transform:translateX(-80%);transition:transform .7s}
-.nail:hover::after{transform:translateX(80%)}
-.nail:hover{transform:translateY(-4px) rotate(-4deg)}
-.nail[aria-pressed=true]:hover{transform:translateY(-10px) rotate(-2deg)}
+@media(hover:hover){.nail:hover::after{transform:translateX(80%)}.nail:hover{transform:translateY(-4px) rotate(-4deg)}.nail[aria-pressed=true]:hover{transform:translateY(-10px) rotate(-2deg)}}
 @media(max-width:820px){.nails{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="slide" id="s3" aria-label="03 네일 매칭">
 <div class="nails">
-<div><canvas class="dot" data-text="MATCH|YOUR NAILS" data-max="12" role="img" aria-label="MATCH YOUR NAILS"></canvas>
+<div class="nl"><canvas class="dot" data-text="MATCH|YOUR NAILS" data-max="12" role="img" aria-label="MATCH YOUR NAILS"></canvas>
 <div class="nailset" role="group" aria-label="네일 디자인"><button class="nail n1" data-n="0" aria-pressed="true" aria-label="핑크 체커보드 네일"></button><button class="nail n2" data-n="1" aria-pressed="false" aria-label="퍼플 민트 별 네일"></button><button class="nail n3" data-n="2" aria-pressed="false" aria-label="홀로그램 오로라 네일"></button></div>
 <canvas class="dot" id="nname" data-text="X-POD 핑크" data-max="8" data-raster="1" role="img" aria-label="X-POD 핑크"></canvas>
 <p class="lede" id="ntxt" style="margin-top:12px">베이비 핑크 체커보드에 크롬 팁. 같은 핑크의 X-POD를 쥐었어요.</p></div>
@@ -240,8 +240,8 @@ html.fine,html.fine *{cursor:none!important}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 </style>
 <section class="slide" id="s4" aria-label="04 포토 덤프">
-<canvas class="dot" data-text="2AM PHOTO DUMP ♥" data-max="12" role="img" aria-label="2AM PHOTO DUMP"></canvas>
-<div class="row"><button class="chip" id="shuffle">SHUFFLE</button><button class="chip" id="tidy">GRID</button><span class="lede">끌어서 옮기고, 두 번 누르면 크게 봐요.</span></div>
+<canvas class="dot" data-text="2AM PHOTO DUMP ♥" data-mtext="2AM PHOTO|DUMP ♥" data-max="12" role="img" aria-label="2AM PHOTO DUMP"></canvas>
+<div class="row"><button class="chip" id="shuffle">SHUFFLE</button><button class="chip" id="tidy">GRID</button><span class="lede" id="blede">끌어서 옮기고, 두 번 누르면 크게 봐요.</span></div>
 <div class="board" id="board" aria-label="드래그할 수 있는 사진 카드"></div>
 </section>
 
@@ -293,11 +293,69 @@ html.fine,html.fine *{cursor:none!important}
 .rname{font:clamp(22px,4vw,34px) DotGothic16,monospace;color:var(--led);text-shadow:0 0 14px var(--led)}
 </style>
 <section class="slide" id="s5" aria-label="05 상세페이지">
-<canvas class="dot" data-text="SCENE BY SCENE" data-max="12" role="img" aria-label="SCENE BY SCENE"></canvas>
+<canvas class="dot" data-text="SCENE BY SCENE" data-mtext="SCENE BY|SCENE" data-max="12" role="img" aria-label="SCENE BY SCENE"></canvas>
 <div class="row"><button class="chip" id="sp" aria-label="이전">◀</button><button class="chip" id="sn" aria-label="다음">▶</button><span class="small" id="scount" aria-hidden="true">01 / 04</span><span class="lede">섹션마다 장면 하나. 카드 안에서 위아래로 스크롤하세요.</span></div>
 <div class="scenes" id="scenes"></div>
 </section>
-<footer class="foot"><div class="warn">법정 경고문구 영역 (PLACEHOLDER)</div>면접용 가상 브랜드 제안 시안입니다. 3D 제품은 Matter Lab 4컷 생성(리퀴드 크롬 재질)으로 만들었어요.</footer>
+<footer class="foot"><div class="warn">법정 경고문구 영역 (PLACEHOLDER)</div>면접용 가상 브랜드 제안 시안입니다. 3D 제품은 Matter Lab 4컷 생성(프리즘 글라스 재질)으로 만들었어요.</footer>
+<style>
+/* ===== PHONE (iPhone · Galaxy) ===== */
+.board .card{touch-action:none}
+.top{padding-top:max(12px,env(safe-area-inset-top));padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+.foot{padding-bottom:max(64px,calc(24px + env(safe-area-inset-bottom)))}
+@media(max-width:820px){
+ .slide{padding:calc(80px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+ .pager{display:none}
+ .top{gap:10px;padding-right:0}
+ .top b{font-size:16px}
+ .top nav{gap:0;padding-right:16px;-webkit-mask:linear-gradient(90deg,#000 80%,transparent);mask:linear-gradient(90deg,#000 80%,transparent)}
+ .top nav a{font-size:13px;padding:12px 8px;min-height:44px;display:flex;align-items:center}
+ .lede{font-size:15px}
+ .chip{min-height:46px}
+ .row{gap:8px}
+ .row .lede{flex-basis:100%}
+ /* 01 hero */
+ .s1{padding:0;height:100svh;min-height:560px}
+ .s-top{top:calc(50px + env(safe-area-inset-top))}
+ .strip,.strip canvas{height:40px}
+ .s1 .ov{padding:calc(104px + env(safe-area-inset-top)) 16px 0}
+ .s1 .ov .lede{max-width:320px}
+ .dock{left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:grid;gap:8px}
+ .dock .sep{display:none}
+ .dock #plist,.dock .modes{display:grid!important;gap:6px}
+ .dock #plist{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .dock .modes{grid-template-columns:1fr 1fr 1fr 1.5fr}
+ .dock .chip{min-height:46px;padding:0 4px;font-size:15px}
+ .picked{left:12px;right:12px;width:auto;top:auto;bottom:calc(122px + env(safe-area-inset-bottom));padding:14px 16px;border-radius:16px}
+ .picked p{margin:6px 0 10px;font-size:14px;min-height:2.6em}
+ .picked .chip{flex:1;min-height:46px}
+ .s1.pick .ov{opacity:0!important}
+ /* 02 flavor drop: title → machine → reel → collection */
+ .drop{display:flex;flex-direction:column;align-items:stretch;gap:16px}
+ .dl{display:contents}
+ .dl>canvas.dot{order:1}.machine3d{order:2}.dl>.reel{order:3;margin-top:0!important}.dl>.coll{order:4;margin-top:0}.dl>.lede{order:5;margin-top:0!important}
+ #gmc{aspect-ratio:auto;height:min(40svh,96vw);max-height:none}
+ .reel{padding:14px}.reel .win{height:104px}
+ .lever{margin-top:12px;gap:8px}.lever .chip{flex:1;min-height:54px;font-size:18px;padding:0 12px}.lever .small{flex-basis:100%;text-align:center}
+ .coll{gap:6px}
+ /* 03 nails: title → photo → nails → name */
+ .nails{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+ .nl{display:contents}
+ .nl>canvas.dot:first-child{order:1}.screen{order:2;width:min(100%,calc(50svh * .8));align-self:center}.nailset{order:3;margin:6px 0 0;justify-content:center;gap:20px}.nl>#nname{order:4}.nl>#ntxt{order:5;margin-top:0!important}
+ .nail{width:74px;height:110px}
+ /* 04 dump */
+ .board{min-height:0;height:72svh;margin-top:14px;touch-action:pan-y}
+ .card{width:clamp(96px,29vw,140px);padding:5px 5px 20px}
+ .card .cap{font-size:10px;bottom:3px;left:7px}
+ /* 05 scenes */
+ .scenes{gap:14px;padding:16px 2px;scroll-padding:0 2px}
+ .scenes figure{flex-basis:84vw}
+ .frame,.sbar{height:min(60svh,560px)}
+ .sbar{right:-8px}
+ .modal img{max-width:94vw;max-height:72svh}
+}
+@media(max-width:380px){.dock .chip{font-size:13px}.top b{font-size:14px}}
+</style>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="크게 보기"><figure><img id="mimg" alt=""><figcaption id="mcap" class="small"></figcaption></figure><button class="chip" id="mclose">CLOSE ✕</button></div>
 <div class="reveal" id="reveal" role="dialog" aria-modal="true" aria-label="캡슐 열기"><div class="rstage"><div class="rays"></div><div class="cap" id="rcap"><i class="ct"></i><i class="cb"></i></div><figure class="rposter"><img id="rimg" alt=""><span class="stamp" id="rstamp">NEW!</span></figure></div><div class="rfoot"><div class="rname" id="rname"></div><button class="chip" id="rkeep">도감에 넣기 ♥</button></div></div>
 
@@ -323,7 +381,7 @@ const grid=(text,isR)=>{const lines=text.split('|');if(isR)return lines.map(l=>r
 // glow sprite per (cell, colour): one drawImage per lit dot instead of a shadowBlur per dot
 const SPR=new Map();
 const sprite=(cell,col)=>{const key=cell+col;let c=SPR.get(key);if(c)return c;if(SPR.size>48)SPR.clear();const s=cell*3,d=2;c=document.createElement('canvas');c.width=c.height=Math.ceil(s*d);const x=c.getContext('2d');x.scale(d,d);x.shadowColor=col;x.shadowBlur=cell*.9*d;x.fillStyle=col;x.beginPath();x.arc(s/2,s/2,cell*.42,0,7);x.fill();SPR.set(key,c);return c};
-class Dot{constructor(cv){this.cv=cv;this.k=0;this.h=0;this.px=this.py=-1e4;this.set(cv.dataset.text);new ResizeObserver(()=>this.draw()).observe(cv);
+class Dot{constructor(cv){this.cv=cv;this.k=0;this.h=0;this.px=this.py=-1e4;this.set(innerWidth<=820&&cv.dataset.mtext||cv.dataset.text);new ResizeObserver(()=>this.draw()).observe(cv);
  if(cv.dataset.manual)return;
  // first view: light up after boot. Coming back: re-light like a billboard changing slides
  new IntersectionObserver(e=>{if(!e[0].isIntersecting)return;if(!this.seen){this.seen=1;TB.booted.then(()=>this.anim())}else if(!still&&this.k>=1)this.anim(650)},{threshold:.25}).observe(cv);
@@ -342,6 +400,7 @@ class Dot{constructor(cv){this.cv=cv;this.k=0;this.h=0;this.px=this.py=-1e4;this
   x.fillStyle=css('--unlit');x.fill();
   for(let j=0;j<lit.length;j+=2){let cx=lit[j],cy=lit[j+1],s=1;if(h>.01){const dx=cx-this.px,dy=cy-this.py,d=Math.hypot(dx,dy);if(d<R){const f=(1-d/R)**2*h;cx+=dx/(d||1)*f*cell*1.6;cy+=dy/(d||1)*f*cell*1.6;s=1+f*.7;if(f>.2)(hot||(hot=[])).push(cx,cy,f)}}x.drawImage(sp,cx-ss*s/2,cy-ss*s/2,ss*s,ss*s)}
   if(hot){x.fillStyle=css('--led2');x.beginPath();for(let j=0;j<hot.length;j+=3){const r=cell*.36*hot[j+2];x.moveTo(hot[j]+r,hot[j+1]);x.arc(hot[j],hot[j+1],r,0,7)}x.fill()}}}
+if(!fine){$('#hlede').textContent='여섯 개 중 딱 하나만. 마음에 드는 기기를 눌러서 골라 보세요. 고른 뒤엔 옆으로 밀어서 돌려 봐요.';$('#blede').textContent='끌어서 던지고, 두 번 톡 누르면 크게 봐요.'}
 const dots=[...document.querySelectorAll('canvas.dot:not(.marq)')].map(c=>c.__d=new Dot(c));
 document.fonts&&document.fonts.ready.then(()=>dots.forEach(d=>d.set(d.text)));
 // --- fx: pixel-snapped LED sparks
@@ -452,7 +511,8 @@ const cards=PH.map((n,i)=>{const c=document.createElement('div');c.className='ca
  c.addEventListener('pointerdown',e=>{if(e.button)return;c.setPointerCapture(e.pointerId);c.classList.remove('fly');c.style.transitionDelay='';c.classList.add('drag','in');c.style.zIndex=++z;s.drag=true;s.s=1.06;
   const ox=e.clientX-s.x,oy=e.clientY-s.y;let lx=e.clientX,ly=e.clientY,lt=performance.now();s.vx=s.vy=0;
   const mv=ev=>{const now=performance.now(),dt=Math.max(1,now-lt);s.vx=s.vx*.6+(ev.clientX-lx)/dt*16*.4;s.vy=s.vy*.6+(ev.clientY-ly)/dt*16*.4;lx=ev.clientX;ly=ev.clientY;lt=now;s.x=ev.clientX-ox;s.y=ev.clientY-oy;s.r=s.rest+Math.max(-18,Math.min(18,s.vx*1.2));put(s)};
-  const up=()=>{c.classList.remove('drag');s.drag=false;s.s=1;s.rest=s.rest*.5+s.r*.5;c.removeEventListener('pointermove',mv);c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',up);if(performance.now()-lt>80)s.vx=s.vy=0;fling(s)};
+  const sx=e.clientX,sy=e.clientY,st=performance.now(),pt=e.pointerType;
+  const up=ev=>{if(pt!=='mouse'&&ev&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<10&&performance.now()-st<300){const n=performance.now();if(n-(s.tap||0)<350){s.tap=0;setTimeout(()=>TB.open(im.src,'2AM PHOTO DUMP · '+cp.textContent,c),0)}else s.tap=n}c.classList.remove('drag');s.drag=false;s.s=1;s.rest=s.rest*.5+s.r*.5;c.removeEventListener('pointermove',mv);c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',up);if(performance.now()-lt>80)s.vx=s.vy=0;fling(s)};
   c.addEventListener('pointermove',mv);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)});
  c.addEventListener('dblclick',()=>TB.open(im.src,'2AM PHOTO DUMP · '+cp.textContent,c));return s});
 const layout=fn=>{const W=bd.clientWidth,H=bd.clientHeight;cards.forEach((s,i)=>{const w=s.c.offsetWidth||180,h=s.c.offsetHeight||w*1.3;fn(s,i,W,H,w,h);s.vx=s.vy=0;s.s=1;s.c.classList.add('fly','in');s.c.style.transitionDelay=(still?0:i*28)+'ms';put(s)});
@@ -484,10 +544,13 @@ if(fine){let x0=0,l0=0,dn=false,moved=false;sc.addEventListener('pointerdown',e=
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const TB=window.TB;
-const low=matchMedia('(max-width:700px)').matches||(navigator.hardwareConcurrency||8)<=4;
+// 휴대폰도 고화질: 기기 화면 배율 그대로(최대 2.5) 그리고, 정말 버거운 기기만 자동으로 한 단계씩 낮춰요
+const low=(navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=2;
+const PR=low?1.25:Math.min(devicePixelRatio||1,2.5);
+const governor=R=>{let n=0,acc=0;return dt=>{acc+=dt;if(++n<90)return;const avg=acc/n;n=acc=0;const pr=R.getPixelRatio();if(avg>.042&&pr>1.5)R.setPixelRatio(Math.max(1.5,pr-.5))}};
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const mkR=cv=>{const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,low?1.3:1.8));r.toneMapping=THREE.ACESFilmicToneMapping;r.outputColorSpace=THREE.SRGBColorSpace;return r};
+const mkR=cv=>{const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.setPixelRatio(PR);r.toneMapping=THREE.ACESFilmicToneMapping;r.outputColorSpace=THREE.SRGBColorSpace;return r};
 // LED-panel room for reflections (glass and chrome need something bright to mirror)
 const ledEnv=(R,col)=>{const pm=new THREE.PMREMGenerator(R),e=new THREE.Scene();e.background=new THREE.Color(0x030203);
  const P=(w,h,c,i,p,r)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(...p);if(r)m.rotation.set(...r);e.add(m)};
@@ -502,7 +565,7 @@ let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e
 // =================== HERO: PICK ONE ===================
 {
 const cv=document.getElementById('gl'),R=mkR(cv),S=new THREE.Scene(),C=new THREE.PerspectiveCamera(32,1,.1,80);
-const camHome=new THREE.Vector3(0,2.6,11.4),look=new THREE.Vector3(0,1.75,0),camGoal=camHome.clone(),lookGoal=look.clone();C.position.copy(camHome);
+const camHome=new THREE.Vector3(0,2.6,11.4),lookHome=new THREE.Vector3(0,1.75,0),look=lookHome.clone(),camGoal=camHome.clone(),lookGoal=look.clone();let portrait=false;C.position.copy(camHome);
 S.add(new THREE.HemisphereLight(0xffffff,0x110811,.35));const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(2,6,6);S.add(key);
 const spots=[0,1].map(i=>{const s=new THREE.SpotLight(0xffffff,90,26,.28,.5,1.2);s.position.set(i?5:-5,8,3);S.add(s,s.target);return s});
 // LED dot floor
@@ -515,7 +578,15 @@ const pedM=new THREE.MeshPhysicalMaterial({color:0x0c0c10,metalness:1,roughness:
 const items=P.map((p,i)=>{const a=(i-2.5)*.44,home=new THREE.Vector3(Math.sin(a)*4.9,0,-Math.cos(a)*1.9+1.1);const g=new THREE.Group();g.position.copy(home);g.rotation.y=-a*.8;S.add(g);
  const ped=new THREE.Mesh(new THREE.CylinderGeometry(.62,.7,.42,48),pedM);ped.position.y=.21;g.add(ped);
  const ringM=new THREE.MeshBasicMaterial({color:0xff4fa8,toneMapped:false,transparent:true});const ring=new THREE.Mesh(new THREE.TorusGeometry(.66,.025,8,64),ringM);ring.rotation.x=Math.PI/2;ring.position.y=.43;g.add(ring);
- const hold=new THREE.Group();hold.position.y=.44;g.add(hold);return {i,f:p[0],name:p[1],desc:p[2],fl:p[3],g,home,ring,ringM,hold,obj:null,land:0,lift:0,spin:0,rot:-.3}});
+ const hold=new THREE.Group();hold.position.y=.44;g.add(hold);return {i,f:p[0],name:p[1],desc:p[2],fl:p[3],g,home,ring,ringM,hold,ped,obj:null,land:0,lift:0,spin:0,rot:-.3,base:.42,rest:-a*.8}});
+// 세로 화면(휴대폰): 아치형 배치 대신 면세점 진열대처럼 2단 — 뒷줄은 높은 받침대, 앞줄은 낮은 받침대
+const stagePos=new THREE.Vector3(-.4,0,2.4);
+const layoutP=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const p=w/h<.9;if(p===portrait&&items[0].laid)return;portrait=p;
+ items.forEach(it=>{it.laid=1;if(p){const back=it.i<3,col=it.i%3;it.home.set((col-1)*2.05,0,back?-1.1:1.35);it.base=back?1.55:.42;it.rest=-(col-1)*.22}
+  else{const a=(it.i-2.5)*.44;it.home.set(Math.sin(a)*4.9,0,-Math.cos(a)*1.9+1.1);it.base=.42;it.rest=-a*.8}
+  it.ped.scale.y=it.base/.42;it.ped.position.y=it.base/2;it.ring.position.y=it.base+.01;if(!it.obj)it.g.position.copy(it.home)});
+ if(p){camHome.set(0,5.4,14.6);lookHome.set(0,2.05,.2);stagePos.set(0,0,2.6)}else{camHome.set(0,2.6,11.4);lookHome.set(0,1.75,0);stagePos.set(-.4,0,2.4)}
+ if(picked)setPickCam(picked);else{camGoal.copy(camHome);lookGoal.copy(lookHome)}};
 // load
 const loader=new GLTFLoader(),loadEl=document.getElementById('load');let done=0;const t0=performance.now();
 items.forEach(it=>loadModel(it.f,loader).then(m=>{const bx=new THREE.Box3().setFromObject(m),sz=bx.getSize(new THREE.Vector3()),s=1.5/sz.y,c=bx.getCenter(new THREE.Vector3());m.scale.setScalar(s);m.position.set(-c.x*s,-bx.min.y*s,-c.z*s);
@@ -533,25 +604,25 @@ cv.addEventListener('pointermove',e=>{if(drag&&picked){const d=(e.clientX-lx)*.0
 cv.addEventListener('pointerleave',()=>{hover=null;ptrOn=false;setCur(null)});
 cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(picked){drag=true;rotV=0;lx=e.clientX;cv.setPointerCapture(e.pointerId)}});
 cv.addEventListener('pointerup',e=>{drag=false;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const h=hit(e);if(h&&h!==picked)pick(h.i)});
-const panel=document.getElementById('picked'),pn=document.getElementById('pname'),flash=document.querySelector('.s1 .flash');
+const s1el=document.getElementById('s1'),setPickCam=it=>{if(portrait){camGoal.set(0,3.4,12.6);lookGoal.set(0,1.3,2.6)}else{camGoal.set(it.home.x*.2+.9,2.2,8.2);lookGoal.set(.9,1.5,2.2)}},panel=document.getElementById('picked'),pn=document.getElementById('pname'),flash=document.querySelector('.s1 .flash');
 // after boot: replay the drop-in for models that are already loaded (ones that load later drop in on their own)
-TB.booted.then(()=>{try{introT=clk.elapsedTime;if(!still)C.position.set(0,7,20);items.forEach(it=>{if(it.obj)it.land=performance.now()+350+it.i*160})}catch(e){console.error(e)}});
+TB.booted.then(()=>{try{introT=clk.elapsedTime;if(!still)C.position.set(0,portrait?9:7,portrait?24:20);items.forEach(it=>{if(it.obj)it.land=performance.now()+350+it.i*160})}catch(e){console.error(e)}});
 let warmed=false;
 function pick(i){const it=items[i];picked=it;it.spin=Math.PI*2;rotV=0;pn.__d.set(it.name);pn.setAttribute('aria-label',it.name);TB.type(document.getElementById('pdesc'),it.desc);TB.say(`${it.name} 골랐어요. ${it.desc}`);panel.classList.remove('off');
  rip.t=clk.elapsedTime;rip.x=stagePos.x;rip.z=stagePos.z;setCur('SPIN');
  if(!still){flash.animate([{opacity:.55},{opacity:0}],{duration:700,easing:'ease-out'});const v=new THREE.Vector3(stagePos.x,1.4,stagePos.z).project(C),r=cv.getBoundingClientRect();TB.burst(r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height,{n:44,v:7,g:.1})}
  const pb=document.getElementById('pposter');pb.hidden=!it.fl;pb.onclick=()=>{const f=TB.FL.find(x=>x[0]===it.fl);TB.open(`img/poster_${f[0]}.webp`,f[1])};
- items.forEach(x=>x.chip.setAttribute('aria-pressed',x===it));camGoal.set(it.home.x*.2+.9,2.2,8.2);lookGoal.set(.9,1.5,2.2);document.querySelector('.s1 .ov').style.opacity=.15}
-document.getElementById('again').onclick=()=>{picked=null;setCur(null);panel.classList.add('off');items.forEach(x=>x.chip.setAttribute('aria-pressed',false));camGoal.copy(camHome);lookGoal.set(0,1.75,0);document.querySelector('.s1 .ov').style.opacity=1};
+ items.forEach(x=>x.chip.setAttribute('aria-pressed',x===it));setPickCam(it);s1el.classList.add('pick');document.querySelector('.s1 .ov').style.opacity=.15}
+document.getElementById('again').onclick=()=>{picked=null;setCur(null);panel.classList.add('off');items.forEach(x=>x.chip.setAttribute('aria-pressed',false));s1el.classList.remove('pick');camGoal.copy(camHome);lookGoal.copy(lookHome);document.querySelector('.s1 .ov').style.opacity=1};
 // modes
 let led=new THREE.Color('#ff4fa8'),lightsK=1;
 const applyMode=m=>{led=new THREE.Color(css('--led')||'#ff4fa8');S.environment=ledEnv(R,led);items.forEach(it=>it.ringM.color.copy(led));spots[0].color.copy(led);lightsK=m==='off'?.25:1;R.toneMappingExposure=m==='off'?.7:1.1};
 const prev=TB.onMode;TB.onMode=m=>{prev&&prev(m);setTimeout(()=>applyMode(m),30)};applyMode(document.documentElement.dataset.mode||'pink');
 // sizing / loop
-const rs=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;R.setSize(w,h,false);C.aspect=w/h;C.fov=w/h<.9?52:32;C.updateProjectionMatrix()};new ResizeObserver(rs).observe(cv);rs();
+const rs=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;R.setSize(w,h,false);C.aspect=w/h;C.fov=w/h<.9?44:32;C.updateProjectionMatrix();layoutP()};new ResizeObserver(rs).observe(cv);rs();
 let vis=true;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(cv);const clk=new THREE.Clock(),tmp=new THREE.Vector3(),white=new THREE.Color(1,1,1),dim=new THREE.Color();
-const target=new THREE.Vector3(),stagePos=new THREE.Vector3(-.4,0,2.4);
-R.setAnimationLoop(()=>{const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime,now=performance.now();if(!vis)return;
+const target=new THREE.Vector3(),gov=governor(R);
+R.setAnimationLoop(()=>{const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime,now=performance.now();if(!vis)return;if(TB.isBooted)gov(dt);
  // while the boot screen covers the stage, don't render glass every frame (it starves the boot animation on slower GPUs); just compile shaders once
  if(!TB.isBooted){if(!warmed&&done===6){warmed=true;try{R.compile(S,C)}catch(e){}}return}
  // show lights sweep
@@ -560,10 +631,10 @@ R.setAnimationLoop(()=>{const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime,
   // drop-in intro with a bounce
   const u=Math.min(1,Math.max(0,(now-it.land)/700));const drop=still?0:(u<1?(1-u)*(1-u)*6-Math.sin(u*Math.PI)*.0:0);const bounce=still?0:Math.max(0,Math.sin(Math.min(1,(now-it.land-700)/350)*Math.PI))*.18*(now>it.land+700&&now<it.land+1050?1:0);
   const isH=it===hover&&!picked,isP=it===picked,others=picked&&!isP;
-  it.lift+=((isH?.35:isP?.25:0)-it.lift)*.12;it.hold.position.y=.44+drop+bounce+it.lift+(still?0:Math.sin(t*1.3+it.i)*.04);
-  target.copy(isP?stagePos:it.home);it.g.position.lerp(target,.08);
-  const sc=isP?1.55:others?.82:1;it.g.scale.lerp(tmp.set(sc,sc,sc),.1);
-  if(isP)it.g.rotation.y+=(0-it.g.rotation.y)*.1;else it.g.rotation.y+=((-(it.i-2.5)*.44*.8)-it.g.rotation.y)*.1;
+  it.lift+=((isH?.35:isP?.25:0)-it.lift)*.12;it.hold.position.y=it.base+.02+drop+bounce+it.lift+(still?0:Math.sin(t*1.3+it.i)*.04);
+  target.copy(isP?stagePos:it.home);if(others&&portrait)target.z-=1.4;it.g.position.lerp(target,.08);
+  const sc=isP?(portrait?1.6:1.55):others?(portrait?.7:.82):1;it.g.scale.lerp(tmp.set(sc,sc,sc),.1);
+  if(isP)it.g.rotation.y+=(0-it.g.rotation.y)*.1;else it.g.rotation.y+=(it.rest-it.g.rotation.y)*.1;
   if(it.spin>0){const s=Math.min(it.spin,dt*7);it.spin-=s;it.rot+=s}it.rot+=still?0:dt*(isH?1.6:isP&&!drag?.35:.3);if(isP&&!drag&&!still){it.rot+=rotV;rotV*=.94}it.obj.rotation.y=it.rot;
   it.ringM.opacity=others?.25:1;const rk=isH||isP?1.35:1;it.ring.scale.lerp(tmp.set(rk,rk,rk),.15);
   if(u>=1&&now<it.land+900)it.ring.scale.setScalar(1+(1-(now-it.land-700)/200)*.6)});
@@ -613,9 +684,9 @@ gc.addEventListener('pointerup',e=>{gdrag=false;if(!gd||Math.hypot(e.clientX-gd[
  if(trayCap&&gray.intersectObject(trayCap,true).length){TB.openCapsule();return}if(gray.intersectObjects([kb,kh,plate],true).length)TB.pull()});
 const applyG=()=>{GS.environment=ledEnv(GR,new THREE.Color(css('--led')));shell.color.set(css('--led'));glow.color.set(css('--led'))};
 const prevG=TB.onMode;TB.onMode=m=>{prevG&&prevG(m);setTimeout(applyG,40)};applyG();
-const grs=()=>{const w=gc.clientWidth,h=gc.clientHeight;if(!w)return;GR.setSize(w,h,false);GC.aspect=w/h;GC.updateProjectionMatrix()};new ResizeObserver(grs).observe(gc);grs();
+const grs=()=>{const w=gc.clientWidth,h=gc.clientHeight;if(!w)return;GR.setSize(w,h,false);GC.aspect=w/h;GC.position.z=w<560?8.2:9.6;GC.updateProjectionMatrix()};new ResizeObserver(grs).observe(gc);grs();
 let gvis=false;new IntersectionObserver(e=>gvis=e[0].isIntersecting).observe(gc);const gclk=new THREE.Clock();
-GR.setAnimationLoop(()=>{const dt=Math.min(gclk.getDelta(),.05),t=gclk.elapsedTime;if(!gvis)return;
+const ggov=governor(GR);GR.setAnimationLoop(()=>{const dt=Math.min(gclk.getDelta(),.05),t=gclk.elapsedTime;if(!gvis)return;ggov(dt);
  if(turn>0){const s=Math.min(turn,dt*7);turn-=s;knob.rotation.z-=s}shake=Math.max(0,shake-dt*1.1);
  caps.forEach((c,i)=>{const h=c.userData.home;c.position.y=h.y+Math.sin(t*14+i)*.06*shake+(still?0:Math.sin(t*1.3+i)*.008);c.position.x=h.x+Math.cos(t*12+i*2)*.05*shake});
  if(falling){const c=falling;c.userData.t+=dt*1.8;const k=Math.max(0,Math.min(c.userData.t,1));c.visible=c.userData.t>0;c.position.set(0,-.6-.22*k+Math.abs(Math.sin(k*Math.PI*2.5))*.16*(1-k),1.05+.42*k);c.rotation.x+=dt*9*(1-k);if(c.userData.t>=1){trayCap=c;falling=null;boost=1}}
